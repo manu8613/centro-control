@@ -151,6 +151,20 @@ async def test_config_flow(hass: HomeAssistant) -> None:
     assert result["title"] == "Mi casa"
     assert result["options"]["red_potencia"] == "sensor.red"
     assert "consumo_potencia" not in result["options"]
+    assert "siar_estacion" not in result["options"]  # SiAR is optional
+
+
+async def test_config_flow_with_siar_station(hass: HomeAssistant) -> None:
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert fields["siar_estacion"].config["integration"] == "siar"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"nombre": "Mi casa", "red_potencia": "sensor.red", "red_signo": "positivo_importa", "crear_panel": False, "siar_estacion": "weather.estacion_inventada"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"]["siar_estacion"] == "weather.estacion_inventada"
+    assert result["result"].minor_version == 2
 
 
 async def test_live_values(hass: HomeAssistant, freezer) -> None:

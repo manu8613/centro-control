@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-import json
 import logging
 import re
 import time
@@ -27,7 +26,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from . import efficiency as eff
-from . import siar
+from . import siar, siar_source
 from .const import (
     ATTR_HISTORY_DAYS,
     CONF_BILLING_DAY,
@@ -75,10 +74,7 @@ from .const import (
     CONF_PV_POWER,
     CONF_RAIN_SENSOR,
     CONF_IRR_SOURCE,
-    CONF_SIAR_KEY,
-    CONF_SIAR_PASSWORD,
     CONF_SIAR_STATION,
-    CONF_SIAR_USER,
     CONF_SOC_MIN,
     CONF_VAT,
     CONF_WEATHER,
@@ -97,7 +93,6 @@ from .const import (
     SAVE_DELAY,
     SIAR_REFRESH,
     SIAR_RETRY,
-    SIAR_TOKEN_TTL,
     STORAGE_MINOR_VERSION,
     STORAGE_VERSION,
     TICK,
@@ -351,14 +346,13 @@ class CentroManager(DataUpdateCoordinator[None]):
         self._irr_error = ""
         self._eff_last: dict[str, float] = {}
         # SiAR: measured irradiance per half hour, power per half hour and measured efficiency per day
-        self.siar_rows: dict[str, tuple[float | None, float | None]] = {}  # "YYYY-MM-DD HHMM" -> (GHI, °C)
-        self.siar_offset: int | None = None
+        self.siar_rows: dict[int, tuple[float | None, float | None]] = {}  # UTC start of the half hour -> (GHI, °C)
+        self.siar_station = ""  # code of the station those rows come from
+        self._siar_code = ""  # code of the chosen station, to show it before the first read
         self.siar_info: dict[str, Any] = {}
         self.siar_eval: dict[str, dict[str, Any]] = {}
         self.siar_days: dict[str, dict[str, list[float]]] = {}  # day -> string id -> [kWh real, kWh expected]
         self._slots: dict[str, dict[int, list[float]]] = {}
-        self._siar_token = ""
-        self._siar_token_at = 0.0
         self._siar_at = 0.0
         self._siar_busy = False
         self._siar_eval_at = 0.0
@@ -405,8 +399,9 @@ class CentroManager(DataUpdateCoordinator[None]):
         saved = data.get("siar") or {}
         self.siar_days = {d: {k: [float(x) for x in v] for k, v in per.items()} for d, per in (saved.get("dias") or {}).items()}
         self._slots = {sid: {int(k): [float(x) for x in v] for k, v in slots.items()} for sid, slots in (saved.get("tramos") or {}).items()}
-        self.siar_rows = {k: (v[0], v[1]) for k, v in (saved.get("filas") or {}).items() if isinstance(v, list) and len(v) == 2}
-        self.siar_offset = saved.get("desfase")
+        if saved.get("seleccion") == self.model.get(CONF_SIAR_STATION):  # half hours of the station still chosen
+            self.siar_rows = {int(k): (v[0], v[1]) for k, v in (saved.get("medias") or {}).items() if isinstance(v, list) and len(v) == 2}
+            self.siar_station = str(saved.get("estacion") or "")
         self.gas_entities = self._find_gas_tur()
 
     def _data_to_save(self) -> dict[str, Any]:
@@ -425,8 +420,9 @@ class CentroManager(DataUpdateCoordinator[None]):
             "siar": {
                 "dias": self.siar_days,
                 "tramos": {sid: {str(k): v for k, v in slots.items()} for sid, slots in self._slots.items()},
-                "filas": {k: list(v) for k, v in self.siar_rows.items()},
-                "desfase": self.siar_offset,
+                "medias": {str(k): list(v) for k, v in self.siar_rows.items()},
+                "estacion": self.siar_station,
+                "seleccion": self.model.get(CONF_SIAR_STATION),
             },
         }
 
@@ -821,7 +817,7 @@ class CentroManager(DataUpdateCoordinator[None]):
                     measured = f"{_hhmm(start)}–{_hhmm(start + siar.SLOT)}"
                 else:
                     data = eff.evaluate(spec, w, None, t_out)
-                    data["estado"] = "SiAR sin datos recientes" if self._siar_ready else "falta configurar SiAR"
+                    data["estado"] = "SiAR sin datos recientes" if self._siar_ready else "falta elegir la estación SiAR"
             elif mode == IRR_SENSOR or (mode == IRR_AUTO and s.irradiance):
                 source = "sensor"
                 g = self._num(s.irradiance) if s.irradiance else None
@@ -910,66 +906,26 @@ class CentroManager(DataUpdateCoordinator[None]):
     # ---------------------------------------------------------------- SiAR (measured irradiance)
     @property
     def _siar_ready(self) -> bool:
-        m = self.model
-        return bool(m.get(CONF_SIAR_STATION) and (m.get(CONF_SIAR_KEY) or (m.get(CONF_SIAR_USER) and m.get(CONF_SIAR_PASSWORD))))
-
-    async def _siar_get(self, path: str, params: dict[str, str], base: str = siar.SIAR_URL) -> tuple[int, Any]:
-        session = async_get_clientsession(self.hass)
-        async with asyncio.timeout(30):
-            response = await session.get(f"{base}/{path}", params=params)
-            # SiAR answers in Windows-1252/Latin-1 (e.g. "válida"), not always in UTF-8
-            text = siar.decode(await response.read(), response.charset)
-        try:
-            payload: Any = json.loads(text)
-        except ValueError:
-            payload = text
-        return response.status, payload
-
-    async def _siar_login(self) -> None:
-        m = self.model
-        _, user = await self._siar_get("Autenticacion/cifrarCadena", {"cadena": str(m.get(CONF_SIAR_USER))})
-        _, password = await self._siar_get("Autenticacion/cifrarCadena", {"cadena": str(m.get(CONF_SIAR_PASSWORD))})
-        status, token = await self._siar_get("Autenticacion/obtenerToken", {"Usuario": siar.text_of(user), "Password": siar.text_of(password)})
-        self._siar_token = siar.text_of(token) if status < 400 else ""
-        if not self._siar_token:
-            raise RuntimeError(f"SiAR no da token (HTTP {status}): revisa usuario, contraseña y que tengas pedido el acceso a la API")
-        self._siar_token_at = time.time()
+        return bool(self.model.get(CONF_SIAR_STATION))
 
     async def _fetch_siar(self) -> None:
-        """Last days of half-hourly records of the station (irradiance and temperature)."""
-        m = self.model
-        today = dt_util.now().date()
+        """Half hours of the chosen station (irradiance and temperature) held by the SiAR integration."""
         error = ""
-        dates = {"FechaInicial": (today - timedelta(days=2)).isoformat(), "FechaFinal": today.isoformat()}
-        station = str(m.get(CONF_SIAR_STATION)).strip().upper()
         try:
-            if m.get(CONF_SIAR_KEY):
-                payload = await self._siar_by_key(str(m.get(CONF_SIAR_KEY)).strip(), station, dates)
-            for attempt in (() if m.get(CONF_SIAR_KEY) else (1, 2)):
-                if not self._siar_token or time.time() - self._siar_token_at > SIAR_TOKEN_TTL:
-                    await self._siar_login()
-                status, payload = await self._siar_get(
-                    "Datos/Horarios/ESTACION",
-                    {"token": self._siar_token, "Id": station, **dates},
-                )
-                if status in (401, 403) and attempt == 1:
-                    self._siar_token = ""
-                    continue
-                if status >= 400:
-                    raise RuntimeError(f"HTTP {status}: {siar.text_of(payload)[:150]}")
-                break
-            rows = siar.parse_rows(payload)
+            self._siar_code = siar_source.station_code(self.hass, self.model.get(CONF_SIAR_STATION))
+            data = await siar_source.async_read(self.hass, self.model.get(CONF_SIAR_STATION))
+            station = str(data.get("station") or "")
+            if station != self.siar_station:  # another station: its half hours must not mix
+                self.siar_rows, self.siar_last, self.siar_station = {}, {}, station
+            rows = siar.rows_of(data.get("readings"))
             if not rows:
-                error = f"la estación no ha dado datos ({siar.text_of(payload)[:150] or 'respuesta vacía'})"
-            for day, hhmm, ghi, temp in rows:
-                self.siar_rows[f"{day.isoformat()} {hhmm:04d}"] = (ghi, temp)
-            oldest = (today - timedelta(days=4)).isoformat()
+                error = "la estación no tiene medias horas descargadas"
+            for start, ghi, temp in rows:
+                self.siar_rows[start] = (ghi, temp)
+            oldest = time.time() - 4 * 86400
             self.siar_rows = {k: v for k, v in self.siar_rows.items() if k >= oldest}
-            offset = siar.detect_offset(self._siar_row_list(), self.hass.config.longitude)
-            if offset is not None:
-                self.siar_offset = offset
-        except Exception as err:  # noqa: BLE001 - network or account: keep the last data and retry later
-            error = str(err)[:300]
+        except Exception as err:  # noqa: BLE001 - another integration: keep the last data and retry later
+            error = str(err)[:300] or type(err).__name__
         finally:
             self._siar_busy = False
             self._siar_at = time.time() if not error else time.time() - SIAR_REFRESH + SIAR_RETRY
@@ -981,30 +937,6 @@ class CentroManager(DataUpdateCoordinator[None]):
         self.schedule_save()
         self.async_set_updated_data(None)
 
-    async def _siar_by_key(self, key: str, station: str, dates: dict[str, str]) -> Any:
-        """Half-hourly records with the ClaveAPI (new ministry host first, then the old one)."""
-        errors = []
-        for base in siar.SIAR_KEY_URLS:
-            try:
-                status, payload = await self._siar_get("Datos/Horarios/Estacion", {"ClaveAPI": key, "Id": station, **dates}, base)
-            except Exception as err:  # noqa: BLE001 - try the other host
-                errors.append(f"{base.split('/')[2]}: {err}")
-                continue
-            if status == 404:
-                errors.append(f"{base.split('/')[2]}: HTTP 404")
-                continue
-            if status >= 400:
-                raise RuntimeError(f"HTTP {status}: {siar.text_of(payload)[:150] or 'sin mensaje'}")
-            return payload
-        raise RuntimeError("; ".join(errors) or "SiAR no responde")
-
-    def _siar_row_list(self) -> list[tuple[Any, int, float | None, float | None]]:
-        out = []
-        for key, (ghi, temp) in self.siar_rows.items():
-            day, hhmm = key.split(" ")
-            out.append((datetime.fromisoformat(day).date(), int(hhmm), ghi, temp))
-        return sorted(out)
-
     def _siar_evaluate(self, now: datetime) -> None:
         """Measured efficiency per half hour (SiAR irradiance on the plane vs the power of the same half hour)."""
         self._siar_eval_at = time.time()
@@ -1012,17 +944,15 @@ class CentroManager(DataUpdateCoordinator[None]):
         for slots in self._slots.values():
             for key in [k for k in slots if k < cutoff]:
                 del slots[key]
-        rows = self._siar_row_list()
+        rows = sorted(self.siar_rows.items())
         if not rows:
             self.siar_eval = {}
             return
-        offset = self.siar_offset if self.siar_offset is not None else 0
         lat, lon = self.hass.config.latitude, self.hass.config.longitude
-        last_row = max(siar.slot_start(d, h, offset) for d, h, _, _ in rows) + siar.SLOT
+        last_row = rows[-1][0] + siar.SLOT
         self.siar_info.update(
             ultimo_dato=dt_util.as_local(datetime.fromtimestamp(last_row, UTC)).isoformat(timespec="minutes"),
             retraso_min=round((time.time() - last_row) / 60),
-            hora_estacion=("UTC" if offset == 0 else f"UTC+{offset}") + ("" if self.siar_offset is not None else " (sin confirmar)"),
         )
         recent = {(now.date() - timedelta(days=i)).isoformat() for i in range(3)}
         evals: dict[str, dict[str, Any]] = {}
@@ -1033,9 +963,8 @@ class CentroManager(DataUpdateCoordinator[None]):
                 continue
             days: dict[str, list[float]] = {}
             last: dict[str, Any] = {}
-            for day, hhmm, ghi, t_station in rows:
-                start = siar.slot_start(day, hhmm, offset)
-                slot = slots.get(int(start))
+            for start, (ghi, t_station) in rows:
+                slot = slots.get(start)
                 if ghi is None or slot is None:
                     continue
                 watts, t_air, usable = siar.slot_means(slot)
@@ -1080,8 +1009,7 @@ class CentroManager(DataUpdateCoordinator[None]):
             return {}
         ids = [s.id for s in self.model.strings]
         return {
-            "estacion": str(self.model.get(CONF_SIAR_STATION)).strip().upper(),
-            "configurada": self._siar_ready,
+            "estacion": self.siar_station or self._siar_code,
             **self.siar_info,
             **self._siar_periods(now, ids),
         }

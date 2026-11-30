@@ -123,18 +123,20 @@ Todo se cambia desde la integración, sin YAML:
     (el inversor estaría recortando). Con Open-Meteo es una estimación: en
     días de nubes variables el valor instantáneo baila; fíate del de días
     despejados y del acumulado.
-  - **Rendimiento medido con SiAR** (opcional, Configurar → Solar): con el
-    código de una estación agroclimática de la red
-    [SiAR](https://servicio.mapa.gob.es/websiar/) y la **clave API** que da
-    SiAR (o, en su lugar, usuario y contraseña de REGEUS con el acceso a la API
-    pedido en «Mi SiAR»), se descarga cada 30 min la
-    irradiancia **medida** por su piranómetro (media de cada media hora), se
-    pasa al plano de cada string (Erbs + Hay-Davies) y se compara con lo que
-    produjo el string en esa misma media hora. Da el rendimiento medido de la
-    última media hora, de hoy, de ayer, del mes y del año. La hora de la
-    estación (UTC o local) se detecta sola con el recorrido del sol. Clave,
-    usuario y contraseña no se envían al panel y salen ocultos en las
-    exportaciones.
+  - **Rendimiento medido con SiAR** (opcional): instala la
+    [integración SiAR](https://github.com/manu8613/siar-ha) (0.2.0 o
+    posterior), añade en ella tu estación agroclimática más cercana y elígela
+    al añadir Centro de Control o en **Configurar → Solar**. La irradiancia
+    **medida** por su piranómetro (media de cada media hora) se pasa al plano
+    de cada string (Erbs + Hay-Davies) y se compara con lo que produjo el
+    string en esa misma media hora: rendimiento medido de la última media
+    hora, de hoy, de ayer, del mes y del año. Centro de Control no pide ni
+    guarda credenciales de SiAR ni consulta nada a SiAR: lee lo que la otra
+    integración ya ha descargado.
+  - Si vienes de la **2.22 o anterior**: al actualizar se borran el usuario, la
+    contraseña y la clave de SiAR guardados; el código de estación se conserva
+    y se reconoce en cuanto la añadas en la integración SiAR. El histórico del
+    rendimiento medido no se pierde.
   - **Fuente de la irradiancia** (Configurar → Solar): *Automática* (el
     sensor del string si lo tiene y, si no, Open-Meteo; SiAR, si está, da
     además el rendimiento medido), *Open-Meteo*, *Estación SiAR* (el «ahora»

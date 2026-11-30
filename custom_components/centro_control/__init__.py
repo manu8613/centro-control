@@ -15,10 +15,11 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
-from .const import AUTHOR, CONF_CREATE_DASHBOARD, DOMAIN, NAME, REPO_URL, VERSION
+from .const import AUTHOR, CONF_CREATE_DASHBOARD, CONF_SIAR_STATION, DOMAIN, NAME, REMOVED_KEYS, REPO_URL, VERSION
 from .dashboard import async_remove_dashboard, async_setup_dashboard, remove_panel_file
 from .manager import CentroConfigEntry, CentroManager
 from .services import async_setup_services
+from .siar_source import SIAR_REPO
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +41,25 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         from .api import async_register_api
 
         async_register_api(hass)
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: CentroConfigEntry) -> bool:
+    """2.23: no SiAR requests of its own, so the saved SiAR credentials are deleted."""
+    if entry.version == 1 and entry.minor_version < 2:
+        data = {k: v for k, v in entry.data.items() if k not in REMOVED_KEYS}
+        options = {k: v for k, v in entry.options.items() if k not in REMOVED_KEYS}
+        removed = len(data) < len(entry.data) or len(options) < len(entry.options)
+        hass.config_entries.async_update_entry(entry, data=data, options=options, minor_version=2)
+        if removed or options.get(CONF_SIAR_STATION):
+            persistent_notification.async_create(
+                hass,
+                f"Centro de Control ya no consulta SiAR por su cuenta y ha borrado el usuario, la contraseña y la clave que tenía guardados. "
+                f"Para el rendimiento medido instala la [integración SiAR]({SIAR_REPO}) (0.2.0 o posterior), añade en ella tu estación "
+                "y comprueba que está elegida en **Configurar → Solar**.",
+                title=entry.title,
+                notification_id=f"{DOMAIN}_siar",
+            )
     return True
 
 

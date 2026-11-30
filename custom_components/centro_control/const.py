@@ -15,7 +15,7 @@ NAME: Final = "Centro de Control"
 AUTHOR: Final = "manu8613"
 AUTHOR_URL: Final = "https://github.com/manu8613"
 REPO_URL: Final = "https://github.com/manu8613/centro-control"
-VERSION: Final = "2.22.0"
+VERSION: Final = "2.23.0"
 
 DEFAULT_TITLE: Final = "Centro de Control"
 DASHBOARD_URL: Final = "centro-control"
@@ -29,9 +29,8 @@ TICK: Final = timedelta(seconds=10)
 PROBLEMS_TICK: Final = timedelta(seconds=30)
 IRRADIANCE_REFRESH: Final = 600  # s, Open-Meteo gives 15-min data
 IRRADIANCE_RETRY: Final = 120  # s after a failed request
-SIAR_REFRESH: Final = 1800  # s, SiAR records are half-hourly
-SIAR_RETRY: Final = 600  # s after a failed request
-SIAR_TOKEN_TTL: Final = 6 * 3600  # s, ask for a new token from time to time
+SIAR_REFRESH: Final = 300  # s between reads of what the SiAR integration holds (nothing is asked to SiAR)
+SIAR_RETRY: Final = 60  # s after a failed read (e.g. the SiAR integration is still starting)
 MAX_INTEGRATION_GAP: Final = 120.0  # s; longer gaps are not integrated
 HISTORY_DAYS: Final = 800
 ATTR_HISTORY_DAYS: Final = 62
@@ -144,18 +143,15 @@ CONF_TEMPERATURES: Final = "temperaturas"
 CONF_HUMIDITIES: Final = "humedades"
 CONF_CLIMATES: Final = "climas"
 CONF_OUTDOOR_TEMP: Final = "temperatura_exterior"
-CONF_SIAR_STATION: Final = "siar_estacion"
-CONF_SIAR_USER: Final = "siar_usuario"
-CONF_SIAR_PASSWORD: Final = "siar_clave"
-CONF_SIAR_KEY: Final = "siar_clave_api"
+CONF_SIAR_STATION: Final = "siar_estacion"  # weather entity of the SiAR integration (a station code up to 2.22)
 CONF_IRR_SOURCE: Final = "irradiancia_fuente"
 IRR_AUTO: Final = "auto"
 IRR_OPEN_METEO: Final = "open_meteo"
 IRR_SIAR: Final = "siar"
 IRR_SENSOR: Final = "sensor"
 IRR_SOURCES: Final = (IRR_AUTO, IRR_OPEN_METEO, IRR_SIAR, IRR_SENSOR)
-SECRET_KEYS: Final = (CONF_SIAR_USER, CONF_SIAR_PASSWORD, CONF_SIAR_KEY)  # never sent to the panel; hidden in exports
-REDACTED: Final = "**********"
+# SiAR credentials saved up to 2.22: deleted from the entry and ignored in imports
+REMOVED_KEYS: Final = ("siar_usuario", "siar_clave", "siar_clave_api")
 CONF_TEMP_EXCLUDE_PATTERN: Final = "patron_excluir_temperaturas"
 CONF_TEMP_MAX: Final = "temperatura_max"
 CONF_TEMP_MIN: Final = "temperatura_min"

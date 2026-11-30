@@ -31,8 +31,6 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     TextSelector,
-    TextSelectorConfig,
-    TextSelectorType,
 )
 
 from .compat import vol
@@ -159,10 +157,7 @@ from .const import (
     CONF_RAIN_SENSOR,
     CONF_SHUTTERS,
     CONF_IRR_SOURCE,
-    CONF_SIAR_KEY,
-    CONF_SIAR_PASSWORD,
     CONF_SIAR_STATION,
-    CONF_SIAR_USER,
     CONF_SOC,
     CONF_SOC_DIFF_CRIT,
     CONF_SOC_DIFF_WARN,
@@ -201,6 +196,7 @@ from .const import (
     SUB_STRING,
     SUB_ZONE,
 )
+from .siar_source import SIAR_DOMAIN, station_entity
 
 # ---------------------------------------------------------------------- selectors
 
@@ -232,6 +228,8 @@ FLAG = _entity(["switch", "input_boolean", "select", "input_select"])
 NUMBER = _entity(["number", "input_number"])
 TIME = _entity(["time", "input_datetime", "text"])
 CHARGE_MODE = _entity(["select", "switch", "input_boolean", "input_select"])
+# one station of the SiAR integration, chosen by its weather entity
+SIAR_STATION = EntitySelector(EntitySelectorConfig(domain="weather", integration=SIAR_DOMAIN))
 
 # Each options screen: key -> (selector, required)
 Fields = dict[str, tuple[Any, bool]]
@@ -269,10 +267,7 @@ SECTIONS: dict[str, Fields] = {
         CONF_INV_ALARM: (ANY_STATUS, False),
         CONF_PV_FORECAST_TOMORROW: (SENSOR, False),
         CONF_IRR_SOURCE: (_select(IRR_SOURCES, CONF_IRR_SOURCE), True),
-        CONF_SIAR_STATION: (TextSelector(), False),
-        CONF_SIAR_KEY: (TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)), False),
-        CONF_SIAR_USER: (TextSelector(), False),
-        CONF_SIAR_PASSWORD: (TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)), False),
+        CONF_SIAR_STATION: (SIAR_STATION, False),
         CONF_WEATHER: (_entity("weather"), False),
         CONF_DAY_SHARE: (_number(30, 100, 1, "%"), True),
     },
@@ -411,7 +406,7 @@ class CentroConfigFlow(ConfigFlow, domain=DOMAIN):
     """Create a Centro de Control."""
 
     VERSION = 1
-    MINOR_VERSION = 1
+    MINOR_VERSION = 2
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         fields: Fields = {
@@ -419,6 +414,7 @@ class CentroConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_GRID_SIGN: SECTIONS["red"][CONF_GRID_SIGN],
             CONF_LOAD_POWER: (POWER, False),
             CONF_PV_POWER: (POWER, False),
+            CONF_SIAR_STATION: (SIAR_STATION, False),
             CONF_CREATE_DASHBOARD: (BooleanSelector(), True),
         }
         if user_input is not None:
@@ -454,6 +450,8 @@ class CentroOptionsFlow(OptionsFlow):
         values = {**self.config_entry.data, **self.config_entry.options}
         if user_input is not None:
             return self.async_create_entry(data=_merge(fields, dict(self.config_entry.options), user_input))
+        if CONF_SIAR_STATION in fields:  # a station code of an earlier version shows as its entity
+            values[CONF_SIAR_STATION] = station_entity(self.hass, values.get(CONF_SIAR_STATION))
         return self.async_show_form(step_id=name, data_schema=_schema(fields, values))
 
     async def async_step_general(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

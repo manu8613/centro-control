@@ -1,8 +1,9 @@
 # Estado
 
-Versión publicada: v2.21.1 (v2.22.0 en PR) · Commit de referencia: `9ac0b38` · Actualizado: 2026-11-26
+Versión publicada: v2.22.0 (v2.23.0 en PR) · Commit de referencia: `8362be8` · Actualizado: 2026-11-30
 
 ## Funciona (comprobado)
+- v2.23.0 (PR): SiAR es opcional y viene de la integración SiAR (`manu8613/siar-ha` ≥ 0.2.0, acción `siar.get_readings`); fuera las consultas y credenciales propias. Probado con pytest y en Home Assistant 2026.11.3 con las dos integraciones y un SiAR simulado: actualización desde la 2.22.0 (borra credenciales, reconoce la estación), alta, Configurar → Solar y tarjeta del panel.
 - v2.22.0 (PR): tarjeta Sol con la trayectoria real del sol (altura frente a hora, escala fija del año, referencia del 21 de junio), altura, azimut y mediodía solar; corregido el punto que no caía sobre el arco. Comprobado en Chrome sin pantalla (tarde de noviembre, noche y 21 de junio) y la posición frente al cálculo en Python (misma cifra).
 - v2.21.1 (PR): SiAR lee las respuestas en Windows-1252/Latin-1 (en la casa real fallaba con `0xe1`) y muestra el mensaje real de la estación. Probado con pytest con un 403 en Latin-1; falta ver el mensaje real.
 - v2.21.0 (PR): rendimiento real de cada string frente a su ficha técnica (irradiancia de sensor u Open-Meteo, temperatura exterior, NOCT y coeficiente de Pmax), sensores por string y globales, y sección en la pestaña Solar; además, rendimiento medido con la irradiancia de una estación SiAR (clave API o token de REGEUS) y fuente de irradiancia configurable (automática, Open-Meteo, SiAR o sensor). Probado con pytest (con Open-Meteo y SiAR simulados) y en Chrome sin pantalla con dos strings; falta verlo en la casa real con días despejados.
@@ -36,18 +37,13 @@ Versión publicada: v2.21.1 (v2.22.0 en PR) · Commit de referencia: `9ac0b38` �
 - Nada.
 
 ## Pendiente / por verificar
-- SiAR (v2.21.0): en la casa real la API respondió en Latin-1 y fallaba al leerla (corregido); falta ver el mensaje real que da. Antes, probado solo contra respuestas simuladas según los manuales de la API (clave API: `HoraMin`, `Fecha` ISO, `MensajeRespuesta`); falta con una clave real (servidor que responde, retraso con el que publica la estación y límites de la clave).
+- SiAR (v2.23.0): fusionar antes el PR de la 0.2.0 de `siar-ha`; falta verlo en la casa real con datos de la estación.
+- Aviso de Home Assistant 2026.11: `entity.py` usa el parámetro `via_device`, que deja de funcionar en la 2027.8 (cambiar a `via_device_id`; teniendo en cuenta el mínimo de `hacs.json`).
 - Rendimiento real (v2.21.0): comparar unos días despejados con la producción real; si Open-Meteo se queda corto o largo en esta zona, valorar un sensor de irradiancia propio.
 - Dependabot añadido en este cambio: revisar los primeros PR que abra.
 
 ## Últimos cierres
 <!-- Pegar aquí el bloque CIERRE de cada tarea (ver CLAUDE.md). Conservar solo los 5 últimos. -->
-
-**Centro de Control · feat/pestana-caldera · v2.16.0**
-- Objetivo: pestaña Caldera con los datos de ebusd: indicadores de aguja, gráficas, marcadores y comprobación del ciclo de quemado con aviso y alerta de peligro.
-- Cambios: `ebusd_key`/`EBUSD_KEYS` y `caldera_entities()` en `manager.py`; `caldera` en el contexto y en la configuración del panel; `v_caldera`, `_boilerChecks`, `_boilerCycles`, `_boilerLoad` y series `onoff` en el JS; insignia en la barra; vista Caldera en el panel clásico; README y CHANGELOG.
-- Pruebas: pytest 77 OK; Chrome sin pantalla (escritorio y móvil) con un caso correcto y otro con avería, presión alta, bloqueo y encendidos fallidos.
-- Pendientes: probar en la casa real; los avisos solo se ven con el panel abierto (no llegan a la pestaña Problemas ni como notificación); la llama se lee por sondeo, así que los ciclos más cortos que el intervalo de sondeo no se ven; los límites (presión, temperatura, ciclos cortos) son fijos, no configurables.
 
 **Centro de Control · fix/caldera-cortes-breves · v2.16.1**
 - Objetivo: que la pestaña Caldera no vaya y venga entre «con datos» y «sin datos».
@@ -79,3 +75,10 @@ Versión publicada: v2.21.1 (v2.22.0 en PR) · Commit de referencia: `9ac0b38` �
 - Cambios: `efficiency.py` (modelo NOCT, potencia esperada, eficiencia de conversión, Open-Meteo `minutely_15` con `global_tilted_irradiance_instant`); campos nuevos del string (`inclinacion`, `orientacion`, `coef_temp_pmax`, `noct`, `eficiencia_modulo`, `degradacion`, `irradiancia`); `_update_efficiency`/`_fetch_irradiance` en `manager.py` con contadores `fv_real_*`/`fv_esp_*`; sensores `rendimiento_string`, `rendimiento_solar`, `rendimiento_solar_hoy`; `effCards()` en la pestaña Solar; `siar.py` (lectura de la API, hora de la estación, sol y transposición Erbs + Hay-Davies), tramos de 30 min por string y `rendimiento_solar_siar`; credenciales fuera del panel y ocultas en exportaciones; opción `irradiancia_fuente` y modo `ClaveAPI` (`_siar_by_key`).
 - Pruebas: pytest 138 OK (37 nuevas, con Open-Meteo y SiAR simulados, clave API y las cuatro fuentes de irradiancia); Chrome sin pantalla en escritorio y móvil con dos strings, sin errores de consola.
 - Pendientes: verlo en la casa real; con Open-Meteo el valor instantáneo con nubes es orientativo; el recorte del inversor se deduce (batería ≥ 97 %, sin cargar ni verter), no se lee.
+
+**Centro de Control · claude/siar-integracion · v2.23.0**
+- Objetivo: quitar el SiAR propio de Centro de Control y dejar la estación como opción (al añadirlo y en Configurar → Solar), leyendo de la integración SiAR.
+- Cambios: `siar_source.py` (lectura con `siar.get_readings`); fuera usuario, contraseña, clave y peticiones; migración de la entrada a 1.2; exportar/importar sin credenciales; `siar.py` solo calcula; selector de estación en el alta; README, CHANGELOG, traducciones y pruebas.
+- Pruebas: pytest 135 OK (Home Assistant 2026.2.3 y 2026.10.4); recorrido en 2026.11.3 con las dos integraciones.
+- Pendientes: casa real; `via_device` antes de Home Assistant 2027.8.
+

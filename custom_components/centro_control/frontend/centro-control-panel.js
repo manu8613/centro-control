@@ -1894,7 +1894,7 @@ class CentroControlPanel extends HTMLElement {
     const sa = this.st(sid)?.attributes || {};
     if (sa.estacion) {
       const y = this.N("rendimiento_solar_siar");
-      const info = sa.error ? `error: ${sa.error}` : sa.ultimo_dato ? `último dato ${hhmm(new Date(sa.ultimo_dato))} (${fmt(sa.retraso_min, 0)} min) · hora ${sa.hora_estacion}` : "esperando datos";
+      const info = sa.error ? `error: ${sa.error}` : sa.ultimo_dato ? `último dato ${hhmm(new Date(sa.ultimo_dato))} (${fmt(sa.retraso_min, 0)} min)` : "esperando datos";
       cards.push(this.kpi("rs", sid, y === null ? "—" : `${fmt(y, 1)} %`, `Medido ayer · SiAR ${esc(sa.estacion)} · hoy ${sa.siar_hoy_pct == null ? "—" : fmt(sa.siar_hoy_pct, 0) + " %"} · mes ${sa.siar_mes_pct == null ? "—" : fmt(sa.siar_mes_pct, 0) + " %"} · ${esc(info)}`, "mdi:weather-sunny", sa.error ? C.orange : this._effColor(y), 12));
     }
     for (const s of per) {

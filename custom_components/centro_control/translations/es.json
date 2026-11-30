@@ -9,13 +9,15 @@
           "red_signo": "Signo de la potencia de red",
           "consumo_potencia": "Consumo total de la casa",
           "solar_potencia": "Potencia solar total",
-          "crear_panel": "Crear el panel en la barra lateral"
+          "crear_panel": "Crear el panel en la barra lateral",
+          "siar_estacion": "Estación SiAR (opcional)"
         },
         "data_description": {
           "red_potencia": "Sensor del medidor general (W o kW).",
           "consumo_potencia": "Si no lo tienes se calcula: solar + red + batería.",
           "solar_potencia": "Si lo dejas vacío se suman los strings.",
-          "crear_panel": "Panel propio, no necesita tarjetas de HACS."
+          "crear_panel": "Panel propio, no necesita tarjetas de HACS.",
+          "siar_estacion": "Estación de la integración SiAR (0.2.0 o posterior) más cercana a tus paneles: su radiación medida se usa para el rendimiento medido por media hora y por día. Déjalo vacío si no la tienes."
         },
         "description": "Lo mínimo para empezar. Después, en **Configurar**, ajustas cada área y con **Añadir string / batería / circuito / zona de riego** vas sumando tu instalación."
       }
@@ -102,11 +104,8 @@
           "inversor_alarma": "Alarma del inversor",
           "meteo_entidad": "Entidad del tiempo (nubosidad)",
           "consumo_diurno_pct": "Consumo entre 08:00 y 00:00",
-          "siar_estacion": "Estación SiAR",
-          "siar_usuario": "Usuario SiAR (NIF de REGEUS)",
-          "siar_clave": "Contraseña SiAR",
-          "irradiancia_fuente": "Fuente de la irradiancia",
-          "siar_clave_api": "Clave API de SiAR"
+          "siar_estacion": "Estación SiAR (opcional)",
+          "irradiancia_fuente": "Fuente de la irradiancia"
         },
         "data_description": {
           "solar_potencia": "Si lo dejas vacío se suman los strings.",
@@ -116,10 +115,8 @@
           "solar_pico_wp": "0 = suma de los strings.",
           "meteo_entidad": "Una entidad «weather» con previsión diaria; mejor si incluye cloud_coverage (Open-Meteo, Met.no…).",
           "consumo_diurno_pct": "Parte del consumo diario que ocurre de 08:00 a 00:00 (por defecto 85 %). Sirve para la recomendación de carga por red.",
-          "siar_estacion": "Código de la estación agroclimática más cercana (p. ej. AB02). Su irradiancia medida se usa para el rendimiento medido por media hora y por día.",
-          "siar_usuario": "Cuenta de REGEUS con el acceso a la API pedido en «Mi SiAR». No se enseña en el panel ni sale en las exportaciones.",
-          "irradiancia_fuente": "De dónde sale la irradiancia para el rendimiento real. Automática: el sensor del string si lo tiene y, si no, Open-Meteo (SiAR se usa además para el rendimiento medido). SiAR: la media de la última media hora medida por la estación.",
-          "siar_clave_api": "Clave de 50 caracteres que da SiAR por correo. Si la pones, no hacen falta usuario ni contraseña. No se enseña en el panel ni sale en las exportaciones."
+          "siar_estacion": "Estación de la integración SiAR (0.2.0 o posterior) más cercana a tus paneles: su radiación medida se usa para el rendimiento medido por media hora y por día. Déjalo vacío si no la tienes.",
+          "irradiancia_fuente": "De dónde sale la irradiancia para el rendimiento real. Automática: el sensor del string si lo tiene y, si no, Open-Meteo (SiAR se usa además para el rendimiento medido). SiAR: la media de la última media hora medida por la estación."
         }
       },
       "deye": {

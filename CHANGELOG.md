@@ -8,6 +8,15 @@ versión → reinicia Home Assistant.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 las versiones [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 
+## [2.23.0] - 2026-11-30
+
+### Cambiado
+- **SiAR pasa a ser opcional y viene de la [integración SiAR](https://github.com/manu8613/siar-ha)** (0.2.0 o posterior). Se elige su estación al añadir Centro de Control o en **Configurar → Solar**; se puede dejar vacío. La radiación y la temperatura medidas se leen de lo que esa integración ya tiene descargado.
+
+### Eliminado
+- Las consultas propias a SiAR y sus campos (usuario, contraseña y clave API). **Al actualizar se borran las credenciales guardadas** y tampoco se admiten al importar una configuración antigua. El código de estación y el histórico del rendimiento medido se conservan.
+- El atributo `hora_estacion` del sensor «Rendimiento medido ayer (SiAR)»: la integración SiAR ya entrega las horas en UTC.
+
 ## [2.22.0] - 2026-11-26
 
 ### Añadido

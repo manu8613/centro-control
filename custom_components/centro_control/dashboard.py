@@ -24,7 +24,6 @@ from .const import (
     DASHBOARD_URL,
     DOMAIN,
     REPO_URL,
-    SECRET_KEYS,
     SUB_CIRCUIT,
     SUB_STRING,
     SUB_ZONE,
@@ -168,7 +167,7 @@ def panel_config(hass: HomeAssistant, manager: CentroManager) -> dict[str, Any]:
         "repo_url": REPO_URL,
         "ids": ctx.ids,
         "settings": {
-            k: v for k, v in ctx.settings.items() if isinstance(v, (str, int, float, bool, list)) and v not in ("", []) and k not in SECRET_KEYS
+            k: v for k, v in ctx.settings.items() if isinstance(v, (str, int, float, bool, list)) and v not in ("", [])
         },
         "strings": ctx.strings,
         "batteries": ctx.batteries,

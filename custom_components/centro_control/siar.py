@@ -2,16 +2,12 @@
 
 SiAR (Sistema de Información Agroclimática para el Regadío, Spanish Ministry
 of Agriculture) publishes half-hourly records of its stations: mean global
-*horizontal* irradiance (``Radiacion``, W/m²) and mean air temperature
-(``TempMedia``, °C). Its Web API needs a token obtained with the user and
-password of the ministry's REGEUS account (API access requested in "Mi SiAR").
+*horizontal* irradiance (W/m²) and mean air temperature (°C). They come from
+the SiAR integration (see ``siar_source``), with their times in UTC.
 
 What this module does:
 
-* parse the ``Datos/Horarios/ESTACION`` answer into half-hour slots;
-* find out whether the station's clock is UTC or local time (the API manual
-  does not say) by comparing the centre of mass of the day's irradiance with
-  solar noon;
+* turn those records into half-hour slots;
 * move the horizontal irradiance to the plane of each string (Erbs diffuse
   fraction + Hay-Davies transposition), so it can be compared with the power
   the string gave in the same half hour.
@@ -24,105 +20,40 @@ instantaneous value (Open-Meteo or an own sensor keep doing that).
 from __future__ import annotations
 
 import math
-import re
-from datetime import UTC, date, datetime, timedelta
-from statistics import median
+from datetime import UTC, datetime
 from typing import Any
 
-SIAR_URL = "https://servicio.mapa.gob.es/siarapi/API/V1"  # token (REGEUS user and password)
-# ClaveAPI (50-character key sent with every request). The ministry moved from
-# mapama.gob.es to mapa.gob.es; the old host is tried if the new one fails.
-SIAR_KEY_URLS = ("https://servicio.mapa.gob.es/apisiar/API/v1", "https://servicio.mapama.gob.es/apisiar/API/v1")
 SLOT = 1800  # s, SiAR records are half-hourly means
-INVALID = -999.0  # SiAR uses -6999 / -99999 for datalogger failures
 ALBEDO = 0.2
 MIN_ELEVATION = 5.0  # °, below this the transposition is meaningless
 MIN_COVERAGE = 0.8  # part of the half hour with power samples
 SOLAR_CONSTANT = 1367.0
 
 
-# --------------------------------------------------------------------- API answers
-
-
-def decode(raw: bytes, charset: str | None = None) -> str:
-    """Text of an answer: the declared charset, else UTF-8, else Windows-1252 (never fails)."""
-    for encoding in (charset, "utf-8", "cp1252"):
-        if not encoding:
-            continue
-        try:
-            return raw.decode(encoding)
-        except (LookupError, UnicodeDecodeError):
-            continue
-    return raw.decode("latin-1")
-
-
-def text_of(payload: Any) -> str:
-    """The string inside an API answer (plain JSON string, or the first string value of an object)."""
-    if isinstance(payload, str):
-        return payload.strip().strip('"')
-    if isinstance(payload, dict):
-        for key in ("MensajeRespuesta", "token", "Token", "cadena", "Cadena", "Datos", "datos", "resultado", "Resultado"):
-            if isinstance(payload.get(key), str):
-                return payload[key].strip()
-        for value in payload.values():
-            if isinstance(value, str) and value.strip():
-                return value.strip()
-    return ""
-
-
-def _records(payload: Any) -> list[dict[str, Any]]:
-    if isinstance(payload, list):
-        if payload and all(isinstance(r, dict) for r in payload) and any(k.lower() in ("hormin", "horamin") for r in payload for k in r):
-            return payload
-        for item in payload:
-            found = _records(item)
-            if found:
-                return found
-    elif isinstance(payload, dict):
-        for value in payload.values():
-            found = _records(value)
-            if found:
-                return found
-    return []
-
-
-def _day(value: Any) -> date | None:
-    text = str(value or "").strip()
-    if m := re.match(r"(\d{4})-(\d{2})-(\d{2})", text):
-        return date(int(m[1]), int(m[2]), int(m[3]))
-    if m := re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", text):
-        return date(int(m[3]), int(m[2]), int(m[1]))
-    return None
+# --------------------------------------------------------------------- readings
 
 
 def _num(value: Any) -> float | None:
-    try:
-        number = float(str(value).replace(",", ".")) if value not in (None, "") else None
-    except ValueError:
+    if isinstance(value, bool) or not isinstance(value, int | float):
         return None
-    return None if number is None or number <= INVALID or math.isnan(number) else number
+    return float(value) if math.isfinite(value) else None
 
 
-def parse_rows(payload: Any) -> list[tuple[date, int, float | None, float | None]]:
-    """``[(date, HHMM end of the half hour, GHI W/m², air °C), …]``."""
-    rows = []
-    for r in _records(payload):
-        get = {str(k).lower(): v for k, v in r.items()}.get
-        day = _day(get("fecha"))
+def rows_of(readings: Any) -> list[tuple[int, float | None, float | None]]:
+    """``[(UTC start of the half hour, GHI W/m², air °C), …]`` from the answer of ``siar.get_readings``.
+
+    Its ``time`` is the end of each half hour, with time zone.
+    """
+    rows: dict[int, tuple[float | None, float | None]] = {}
+    for item in readings or []:
         try:
-            hhmm = int(float(get("hormin", get("horamin"))))
-        except (TypeError, ValueError):
+            end = datetime.fromisoformat(item["time"])
+        except (KeyError, TypeError, ValueError):
             continue
-        if day is None or not 0 <= hhmm <= 2400:
+        if end.tzinfo is None:
             continue
-        rows.append((day, hhmm, _num(get("radiacion")), _num(get("tempmedia"))))
-    return sorted(rows)
-
-
-def slot_start(day: date, hhmm: int, offset_h: int) -> float:
-    """UTC timestamp of the start of the half hour that ends at ``hhmm`` (station clock = UTC + offset)."""
-    end = datetime(day.year, day.month, day.day, tzinfo=UTC) + timedelta(hours=hhmm // 100, minutes=hhmm % 100)
-    return (end - timedelta(hours=offset_h)).timestamp() - SLOT
+        rows[int(end.timestamp()) - SLOT] = (_num(item.get("irradiance")), _num(item.get("temperature")))
+    return [(start, *rows[start]) for start in sorted(rows)]
 
 
 # --------------------------------------------------------------------- sun
@@ -163,30 +94,6 @@ def sun_position(ts: float, lat: float, lon: float) -> tuple[float, float]:
     cos_az = (math.sin(decl) - math.sin(phi) * cos_z) / (math.cos(phi) * math.sin(zenith))
     azimuth = math.degrees(math.acos(max(-1.0, min(1.0, cos_az))))
     return elevation, (azimuth if hour_angle < 0 else 360 - azimuth)
-
-
-def solar_noon_utc_h(day: date, lon: float) -> float:
-    ts = datetime(day.year, day.month, day.day, 12, tzinfo=UTC).timestamp()
-    _, eot, _ = _sun_terms(ts)
-    return 12 - lon / 15 - eot / 60
-
-
-def detect_offset(rows: list[tuple[date, int, float | None, float | None]], lon: float) -> int | None:
-    """Hours between the station clock and UTC (0, 1 or 2), from the irradiance of each full day."""
-    by_day: dict[date, list[tuple[float, float]]] = {}
-    for day, hhmm, ghi, _ in rows:
-        if ghi is not None and ghi > 5:
-            by_day.setdefault(day, []).append((hhmm // 100 + hhmm % 100 / 60 - 0.25, ghi))
-    found = []
-    for day, items in by_day.items():
-        total = sum(g for _, g in items)
-        if len(items) < 8 or total < 500:
-            continue
-        centre = sum(h * g for h, g in items) / total
-        found.append(centre - solar_noon_utc_h(day, lon))
-    if not found:
-        return None
-    return max(0, min(2, round(median(found))))
 
 
 # --------------------------------------------------------------------- transposition

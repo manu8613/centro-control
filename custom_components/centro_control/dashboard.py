@@ -116,6 +116,7 @@ def build_context(hass: HomeAssistant, manager: CentroManager) -> PanelContext:
                 "id": b.id,
                 "name": b.name,
                 "soc": b.soc,
+                "soc_real": b.soc_real,
                 "power": b.power,
                 "voltage": b.voltage,
                 "current": b.current,

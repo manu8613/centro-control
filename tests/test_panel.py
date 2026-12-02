@@ -70,6 +70,7 @@ def context(**kw: Any) -> PanelContext:
                 "id": "B1",
                 "name": "Banco",
                 "soc": "sensor.soc",
+                "soc_real": "sensor.soc_real",
                 "power": "sensor.bat",
                 "voltage": "sensor.bat_v",
                 "current": None,

@@ -48,6 +48,7 @@ from .const import (
     CONF_PEAK,
     CONF_POWER,
     CONF_SOC,
+    CONF_SOC_REAL,
     CONF_SOIL,
     CONF_TEMP_EXCLUDE_PATTERN,
     CONF_TEMPERATURE,
@@ -151,6 +152,7 @@ class Battery:
     cycles: str | None = None
     link: str | None = None
     in_total: bool = True
+    soc_real: str | None = None
 
 
 @dataclass(frozen=True)
@@ -242,6 +244,7 @@ class Model:
                         cycles=sub.get(CONF_CYCLES) or None,
                         link=sub.get(CONF_LINK) or None,
                         in_total=bool(sub.get(CONF_BANK, True)),
+                        soc_real=sub.get(CONF_SOC_REAL) or None,
                     )
                 )
             elif kind == SUB_CIRCUIT:
@@ -361,7 +364,7 @@ class Model:
         for s in self.strings:
             found.update(e for e in (s.power, s.voltage, s.current, s.energy) if e)
         for b in self.batteries:
-            found.update(e for e in (b.soc, b.power, b.voltage, b.current, b.cell_low, b.cell_high, b.cell_diff, b.alarms, b.cycles, b.link) if e)
+            found.update(e for e in (b.soc, b.soc_real, b.power, b.voltage, b.current, b.cell_low, b.cell_high, b.cell_diff, b.alarms, b.cycles, b.link) if e)
             found.update(b.temperatures)
             found.update(b.cells)
         for c in self.circuits:

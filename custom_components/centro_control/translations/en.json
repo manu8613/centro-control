@@ -390,6 +390,7 @@
           "data": {
             "nombre": "Nombre",
             "soc": "Estado de carga (SOC)",
+            "soc_real": "SOC real (contador propio)",
             "potencia": "Potencia",
             "signo": "Signo de la potencia",
             "capacidad_kwh": "Capacidad (kWh)",
@@ -406,6 +407,7 @@
             "suma_al_banco": "Cuenta para el banco"
           },
           "data_description": {
+            "soc_real": "Opcional: SOC calculado fuera del BMS (p. ej. contando amperios en ESPHome). Se muestra junto al del BMS y su desvío.",
             "potencia": "Sensor en W o kW.",
             "celdas": "Opcional: todas las celdas, en orden.",
             "celda_minima": "Si no das las celdas una a una.",
@@ -420,6 +422,7 @@
           "data": {
             "nombre": "Nombre",
             "soc": "Estado de carga (SOC)",
+            "soc_real": "SOC real (contador propio)",
             "potencia": "Potencia",
             "signo": "Signo de la potencia",
             "capacidad_kwh": "Capacidad (kWh)",
@@ -436,6 +439,7 @@
             "suma_al_banco": "Cuenta para el banco"
           },
           "data_description": {
+            "soc_real": "Opcional: SOC calculado fuera del BMS (p. ej. contando amperios en ESPHome). Se muestra junto al del BMS y su desvío.",
             "potencia": "Sensor en W o kW.",
             "celdas": "Opcional: todas las celdas, en orden.",
             "celda_minima": "Si no das las celdas una a una.",

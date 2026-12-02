@@ -159,6 +159,7 @@ from .const import (
     CONF_IRR_SOURCE,
     CONF_SIAR_STATION,
     CONF_SOC,
+    CONF_SOC_REAL,
     CONF_SOC_DIFF_CRIT,
     CONF_SOC_DIFF_WARN,
     CONF_SOC_MIN,
@@ -556,6 +557,7 @@ class StringFlow(_ItemFlow):
 class BatteryFlow(_ItemFlow):
     FIELDS: Fields = {
         CONF_SOC: (SENSOR, True),
+        CONF_SOC_REAL: (SENSOR, False),
         CONF_POWER: (POWER, True),
         CONF_BATTERY_SIGN: (_select([BAT_POSITIVE_DISCHARGE, BAT_POSITIVE_CHARGE], CONF_BATTERY_SIGN), True),
         CONF_CAPACITY: (_number(0, 500, "any", "kWh"), True),

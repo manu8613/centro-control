@@ -157,6 +157,20 @@ def test_bank_and_detail_batteries():
     assert "binary_sensor.j1_rs485" in m.energy_entities()
 
 
+def test_battery_real_soc_is_optional_and_separate():
+    m = bank_model()
+    assert all(b.soc_real is None for b in m.batteries)
+    subs = [
+        ("j1", "bateria", {"nombre": "JK 1", "soc": "sensor.j1_soc", "soc_real": "sensor.j1_soc_real", "potencia": "sensor.j1_w", "capacidad_kwh": 16}),
+        ("j2", "bateria", {"nombre": "JK 2", "soc": "sensor.j2_soc", "potencia": "sensor.j2_w", "capacidad_kwh": 16}),
+    ]
+    m = Model.build({}, {"red_potencia": "sensor.grid"}, subs)
+    j1, j2 = m.batteries
+    # the BMS entity stays the one that drives alerts and totals; the real one is only extra data
+    assert (j1.soc, j1.soc_real, j2.soc_real) == ("sensor.j1_soc", "sensor.j1_soc_real", None)
+    assert "sensor.j1_soc_real" in m.energy_entities()
+
+
 def test_soc_difference_and_link():
     m = bank_model(diferencia_soc_aviso=5, diferencia_soc_critico=15)
     base = {"sensor.grid": 0, "sensor.deye_soc": 6, "sensor.deye_w": 0, "sensor.j1_w": 0, "sensor.j2_w": 0}

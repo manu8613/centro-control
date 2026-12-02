@@ -8,6 +8,12 @@ versión → reinicia Home Assistant.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 las versiones [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 
+## [2.24.0] - 2026-12-02
+
+### Añadido
+- **SOC real de cada batería (opcional)**: un sensor extra por batería con el SOC calculado fuera del BMS (por ejemplo, contando amperios). La pestaña Batería lo muestra junto al SOC del BMS, con el desvío entre ambos, y lo añade a la gráfica de carga de 48 h. El SOC del BMS sigue siendo el que cuenta para los avisos y los totales.
+- Gráfica **temporal** «Diferencia de SOC real 48 h» con el desfase real y el del BMS, para comprobar la calibración. Se retirará cuando el BMS esté calibrado.
+
 ## [2.23.0] - 2026-11-30
 
 ### Cambiado

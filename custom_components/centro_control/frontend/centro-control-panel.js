@@ -2210,7 +2210,13 @@ class CentroControlPanel extends HTMLElement {
       }
       const w = this.watts(bt.power);
       const wv = w === null ? null : bt.positive_charge ? -w : w;
-      cards.push(this.card("bs" + bt.id, gauge(this.n(bt.soc), 0, 100, C.green, "SOC", "%", 130), { c: C.green, w: 6, click: bt.soc }));
+      cards.push(this.card("bs" + bt.id, gauge(this.n(bt.soc), 0, 100, C.green, bt.soc_real ? "SOC BMS" : "SOC", "%", 130), { c: C.green, w: 6, click: bt.soc }));
+      if (bt.soc_real) {
+        const sr = this.n(bt.soc_real), sb = this.n(bt.soc);
+        const dv = sr === null || sb === null ? null : sb - sr;
+        cards.push(this.card("sr" + bt.id, gauge(sr, 0, 100, C.cyan, "SOC real", "%", 130), { c: C.cyan, w: 6, click: bt.soc_real }));
+        cards.push(this.kpi("sv" + bt.id, bt.soc_real, dv === null ? "—" : `${dv > 0 ? "+" : ""}${fmt(dv, 1)} pts`, "Desvío del BMS frente al real", "mdi:swap-vertical", dv === null ? C.muted : Math.abs(dv) > 10 ? C.red : Math.abs(dv) > 4 ? C.amber : C.green, 12));
+      }
       cards.push(this.kpi("bp" + bt.id, bt.power, fmtW(Math.abs(wv ?? 0)), wv > 30 ? "Descargando" : wv < -30 ? "Cargando" : "En reposo", "mdi:flash", C.green, 6));
       for (const [k, l, ic, u, d] of [["voltage", "Tensión", "mdi:sine-wave", "V", 2], ["current", "Corriente", "mdi:current-dc", "A", 1], ["cycles", "Ciclos", "mdi:autorenew", "", 0]])
         if (bt[k]) cards.push(this.kpi(k + bt.id, bt[k], `${fmt(this.n(bt[k]), d)} ${u}`, l, ic, C.green, 6));
@@ -2240,8 +2246,12 @@ class CentroControlPanel extends HTMLElement {
     const series = bats.length === 1
       ? [{ name: "SOC", entity: bats[0].soc, color: C.green }]
       : [{ name: "Banco", entity: this.id("soc_bateria"), color: C.green }, ...bats.filter((b) => pairIds.includes(b.id)).map((b, i) => ({ name: b.name, entity: b.soc, color: palette[i % palette.length] }))];
+    bats.forEach((b, i) => { if (b.soc_real) series.push({ name: `${b.name} · real`, entity: b.soc_real, color: [C.cyan, C.blue, C.pink, C.orange][i % 4] }); });
     const charts = [this.chartCard("soc", "Carga 48 h (%)", C.green, { kind: "history", hours: 48, unit: "%", min: 0, max: 100, series })];
     if (pairIds.length >= 2) charts.push(this.chartCard("sdh", "Diferencia de SOC 48 h (puntos)", C.amber, { kind: "history", hours: 48, unit: "%", min: 0, series: [{ name: "Δ SOC", spread: bats.filter((b) => pairIds.includes(b.id)).map((b) => b.soc), color: C.amber, type: "area" }] }));
+    // TEMPORAL: desfase con el SOC real. Borrar este bloque cuando el BMS esté calibrado.
+    const realPair = bats.filter((b) => pairIds.includes(b.id) && b.soc_real);
+    if (realPair.length >= 2) charts.push(this.chartCard("sdr", "Diferencia de SOC real 48 h (puntos) · temporal", C.cyan, { kind: "history", hours: 48, unit: "%", min: 0, series: [{ name: "Δ SOC real", spread: realPair.map((b) => b.soc_real), color: C.cyan, type: "area" }, { name: "Δ SOC BMS", spread: realPair.map((b) => b.soc), color: C.amber, type: "line" }] }));
     sections.push({ cls: "w2", cards: [
       ...charts,
       this.chartCard("bw", "Potencia 24 h (W, + descarga)", C.green, { kind: "history", hours: 24, unit: "W", series: bats.map((bt, i) => ({ name: bt.name, entity: bt.power, scale: bt.positive_charge ? -1 : 1, type: "area", color: [C.lime, C.green, C.cyan][i % 3] })) }),

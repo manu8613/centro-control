@@ -143,7 +143,7 @@ nav button:hover{color:${C.text};background:#0b1a30}
 nav button.on{color:${C.cyan};background:${C.cyan}14;box-shadow:inset 0 -2px ${C.cyan}}
 nav .badge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;background:${C.red};color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 8px ${C.red}}
 nav .badge.warn{background:${C.amber};color:#221}
-main{padding:16px;max-width:1800px;margin:0 auto;container-type:inline-size;min-height:70vh}
+main{padding:16px;max-width:1800px;margin:0 auto;container-type:inline-size;min-height:70vh;overflow-x:clip;touch-action:pan-y pinch-zoom}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));column-gap:16px;row-gap:0;grid-auto-rows:8px;align-items:start}
 .sec{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;align-content:start}
 .sec{position:relative;grid-column:var(--cs,auto) / span var(--sp,1)}
@@ -475,8 +475,12 @@ class CentroControlPanel extends HTMLElement {
     const main = root.querySelector("main");
     if (main) {
       main.addEventListener("touchstart", (e) => this._swStart(e), { passive: true });
+      main.addEventListener("touchmove", (e) => this._swMove(e), { passive: false });
       main.addEventListener("touchend", (e) => this._swEnd(e), { passive: true });
-      main.addEventListener("touchcancel", () => (this._sw = null), { passive: true });
+      main.addEventListener("touchcancel", () => {
+        this._sw = null;
+        this._swReset();
+      }, { passive: true });
     }
     root.addEventListener("pointerdown", (e) => this._grabStart(e));
     root.addEventListener("pointermove", (e) => this._grabMove(e));
@@ -1294,30 +1298,96 @@ class CentroControlPanel extends HTMLElement {
   }
   _swStart(e) {
     this._sw = null;
-    if (e.touches.length !== 1 || this._edit || this._dragging || this._bellEl || !this._rotLoad().swipe) return;
+    if (this._swBusy || e.touches.length !== 1 || this._edit || this._dragging || this._bellEl || !this._rotLoad().swipe) return;
     if (this._swIgnore(e)) return;
     const t = e.touches[0];
-    this._sw = { x: t.clientX, y: t.clientY, t: Date.now() };
+    this._sw = { x: t.clientX, y: t.clientY, t: Date.now(), lock: null, dx: 0, lx: t.clientX, lt: Date.now(), v: 0 };
+  }
+  /** El contenido sigue al dedo (con goma en los extremos) en cuanto el gesto es claramente horizontal. */
+  _swMove(e) {
+    const st = this._sw;
+    if (!st || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - st.x, dy = t.clientY - st.y;
+    if (!st.lock) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      st.lock = Math.abs(dx) > Math.abs(dy) * 1.5 ? "h" : "v";
+    }
+    if (st.lock !== "h") return;
+    if (e.cancelable) e.preventDefault();
+    const now = Date.now();
+    if (now > st.lt) st.v = (t.clientX - st.lx) / (now - st.lt);
+    st.lx = t.clientX;
+    st.lt = now;
+    st.dx = dx;
+    const dir = dx < 0 ? 1 : -1;
+    const w = this._swWidth();
+    const shown = this._swTarget(dir) ? dx : dx * 0.25;
+    if (!this._grid) return;
+    this._grid.style.willChange = "transform, opacity";
+    this._grid.style.transform = `translateX(${shown}px)`;
+    this._grid.style.opacity = String(1 - Math.min(Math.abs(shown) / w, 1) * 0.6);
+  }
+  _swWidth() {
+    return Math.max(300, (this.shadowRoot.querySelector("main") || {}).clientWidth || window.innerWidth || 800);
+  }
+  /** Pestaña vecina en la barra (+1 siguiente, -1 anterior) o null en los extremos. */
+  _swTarget(dir) {
+    const keys = this._orderedTabs().filter((t) => this._tabVisible(t[0])).map((t) => t[0]);
+    const i = keys.indexOf(this._tab);
+    return i < 0 ? null : keys[i + dir] || null;
+  }
+  _swReset() {
+    if (!this._grid) return;
+    this._grid.style.transform = "";
+    this._grid.style.opacity = "";
+    this._grid.style.willChange = "";
   }
   _swEnd(e) {
     const st = this._sw;
     this._sw = null;
-    if (!st || e.touches.length || !e.changedTouches.length) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - st.x, dy = t.clientY - st.y;
+    if (!st || st.lock !== "h" || e.touches.length || !e.changedTouches.length) return this._swReset();
+    const dx = st.dx;
+    const dir = dx < 0 ? 1 : -1;
+    const w = this._swWidth();
     const need = Math.max(60, Math.min(140, (window.innerWidth || 800) * 0.12));
-    if (Date.now() - st.t > 900 || Math.abs(dx) < need || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-    if (window.getSelection && String(window.getSelection()).length) return;
-    this._swGo(dx < 0 ? 1 : -1);
+    const flick = Math.abs(dx) >= 36 && Math.abs(st.v) >= 0.45 && Math.sign(st.v) === Math.sign(dx);
+    const tab = Math.abs(dx) >= need || flick ? this._swTarget(dir) : null;
+    if (window.getSelection && String(window.getSelection()).length && !tab) return this._swReset();
+    this._swFinish(tab, dir, dx, w);
   }
-  /** Pasa a la pestaña siguiente (+1) o anterior (-1) de las visibles en la barra; sin dar la vuelta en los extremos. */
-  _swGo(dir) {
-    const keys = this._orderedTabs().filter((t) => this._tabVisible(t[0])).map((t) => t[0]);
-    const i = keys.indexOf(this._tab), j = i + dir;
-    if (i < 0 || j < 0 || j >= keys.length) return false;
-    this._go(keys[j]);
+  /** Suelta el dedo: la pestaña actual sale deslizando, entra la nueva por el lado contrario; si no se llega al umbral, vuelve. */
+  _swFinish(tab, dir, from, w) {
+    const g = this._grid;
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduce && this._grid && this._grid.animate) setTimeout(() => this._grid.animate([{ transform: `translateX(${dir * 36}px)`, opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "ease-out" }), 40);
+    const cur = (this._swTarget(dir) ? from : from * 0.25) || 0;
+    const op = 1 - Math.min(Math.abs(cur) / w, 1) * 0.6;
+    this._swReset();
+    if (!g || !g.animate || reduce) {
+      if (tab) this._go(tab);
+      return;
+    }
+    this._swBusy = true;
+    const done = () => (this._swBusy = false);
+    if (!tab) {
+      g.animate([{ transform: `translateX(${cur}px)`, opacity: op }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1.2)" }).finished.then(done, done);
+      return;
+    }
+    const out = g.animate([{ transform: `translateX(${cur}px)`, opacity: op }, { transform: `translateX(${-dir * w * 0.35}px)`, opacity: 0 }], { duration: 150, easing: "ease-in", fill: "forwards" });
+    const enter = () => {
+      this._go(tab);
+      this._force = true;
+      this._render();
+      out.cancel();
+      g.animate([{ transform: `translateX(${dir * w * 0.3}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, easing: "cubic-bezier(.16,1,.3,1)" }).finished.then(done, done);
+    };
+    out.finished.then(enter, enter);
+  }
+  /** Pasa a la pestaña siguiente (+1) o anterior (-1) sin gesto (instantáneo). */
+  _swGo(dir) {
+    const tab = this._swTarget(dir);
+    if (!tab) return false;
+    this._go(tab);
     return true;
   }
 

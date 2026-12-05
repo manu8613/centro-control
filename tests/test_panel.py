@@ -378,6 +378,8 @@ def test_panel_js_swipe_between_tabs():
     # El contenido escucha los toques (pasivos) y el gesto no actúa en modo Diseño, con la ventana del videoportero
     # abierta ni sobre deslizadores o campos; se puede quitar por dispositivo en Configuración.
     assert 'main.addEventListener("touchstart"' in js and 'main.addEventListener("touchend"' in js
+    # El contenido sigue al dedo (touchmove) y la transición anima salida y entrada (no cambia de golpe).
+    assert 'main.addEventListener("touchmove"' in js and "_swFinish(" in js
     block = js.split("_swStart(e) {")[1].split("_swEnd(e) {")[0]
     assert "this._edit" in block and "this._bellEl" in block and "swipe" in block
     assert '"input"' in js.split("_swIgnore(e) {")[1].split("_swStart(e) {")[0]

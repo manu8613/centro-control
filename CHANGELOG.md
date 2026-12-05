@@ -8,6 +8,11 @@ versión → reinicia Home Assistant.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 las versiones [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 
+## [2.25.1] - 2026-12-05
+
+### Cambiado
+- **Deslizar entre pestañas, ahora dinámico**: el contenido sigue al dedo mientras arrastras (con goma en la primera y la última pestaña); al soltar, la pestaña actual sale deslizando y entra la nueva por el lado contrario, en vez de cambiar de golpe. Si no llegas al umbral, vuelve a su sitio con un pequeño rebote. Vale también un golpe rápido (flick) corto. Con «reducir movimiento» activado en el dispositivo cambia al instante.
+
 ## [2.25.0] - 2026-12-05
 
 ### Añadido

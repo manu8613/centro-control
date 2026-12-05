@@ -380,6 +380,9 @@ def test_panel_js_swipe_between_tabs():
     assert 'main.addEventListener("touchstart"' in js and 'main.addEventListener("touchend"' in js
     # El contenido sigue al dedo (touchmove) y la transición anima salida y entrada (no cambia de golpe).
     assert 'main.addEventListener("touchmove"' in js and "_swFinish(" in js
+    # Salida y entrada a la vez con una copia fija de la pestaña que se va: nunca se deja la pantalla vacía ni se funde a transparente.
+    fin = js.split("_swFinish(tab, dir, from, w) {")[1].split("_swGo(dir) {")[0]
+    assert "cloneNode(true)" in fin and "opacity" not in fin
     block = js.split("_swStart(e) {")[1].split("_swEnd(e) {")[0]
     assert "this._edit" in block and "this._bellEl" in block and "swipe" in block
     assert '"input"' in js.split("_swIgnore(e) {")[1].split("_swStart(e) {")[0]

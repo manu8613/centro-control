@@ -1321,12 +1321,10 @@ class CentroControlPanel extends HTMLElement {
     st.lt = now;
     st.dx = dx;
     const dir = dx < 0 ? 1 : -1;
-    const w = this._swWidth();
     const shown = this._swTarget(dir) ? dx : dx * 0.25;
     if (!this._grid) return;
     this._grid.style.willChange = "transform, opacity";
     this._grid.style.transform = `translateX(${shown}px)`;
-    this._grid.style.opacity = String(1 - Math.min(Math.abs(shown) / w, 1) * 0.6);
   }
   _swWidth() {
     return Math.max(300, (this.shadowRoot.querySelector("main") || {}).clientWidth || window.innerWidth || 800);
@@ -1356,12 +1354,12 @@ class CentroControlPanel extends HTMLElement {
     if (window.getSelection && String(window.getSelection()).length && !tab) return this._swReset();
     this._swFinish(tab, dir, dx, w);
   }
-  /** Suelta el dedo: la pestaña actual sale deslizando, entra la nueva por el lado contrario; si no se llega al umbral, vuelve. */
+  /** Suelta el dedo: la pestaña actual (una copia fija) sale y la nueva entra a la vez, pegadas como un carrusel, sin dejar la pantalla vacía.
+   *  Si no se llega al umbral, la actual vuelve a su sitio con un pequeño rebote. */
   _swFinish(tab, dir, from, w) {
     const g = this._grid;
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cur = (this._swTarget(dir) ? from : from * 0.25) || 0;
-    const op = 1 - Math.min(Math.abs(cur) / w, 1) * 0.6;
     this._swReset();
     if (!g || !g.animate || reduce) {
       if (tab) this._go(tab);
@@ -1370,18 +1368,32 @@ class CentroControlPanel extends HTMLElement {
     this._swBusy = true;
     const done = () => (this._swBusy = false);
     if (!tab) {
-      g.animate([{ transform: `translateX(${cur}px)`, opacity: op }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1.2)" }).finished.then(done, done);
+      g.animate([{ transform: `translateX(${cur}px)` }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1.2)" }).finished.then(done, done);
       return;
     }
-    const out = g.animate([{ transform: `translateX(${cur}px)`, opacity: op }, { transform: `translateX(${-dir * w * 0.35}px)`, opacity: 0 }], { duration: 150, easing: "ease-in", fill: "forwards" });
-    const enter = () => {
-      this._go(tab);
-      this._force = true;
-      this._render();
-      out.cancel();
-      g.animate([{ transform: `translateX(${dir * w * 0.3}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, easing: "cubic-bezier(.16,1,.3,1)" }).finished.then(done, done);
+    // Copia de la pestaña que se va, en una capa fija encima (para que no se mueva si la página sube al cambiar).
+    const root = this.shadowRoot, head = root.querySelector("header");
+    const top = Math.max(0, head ? head.getBoundingClientRect().bottom : 0), gr = g.getBoundingClientRect();
+    const layer = document.createElement("div");
+    layer.style.cssText = `position:fixed;left:0;right:0;top:${top}px;bottom:0;overflow:hidden;pointer-events:none;z-index:4`;
+    const snap = g.cloneNode(true);
+    snap.removeAttribute("id");
+    snap.style.cssText = `position:absolute;left:${gr.left}px;top:${gr.top - top}px;width:${gr.width}px;margin:0;transform:translateX(${cur}px)`;
+    layer.appendChild(snap);
+    root.appendChild(layer);
+    // Se dibuja la nueva mientras la copia de la antigua sigue a la vista; luego se mueven las dos juntas.
+    this._go(tab);
+    this._force = true;
+    this._render();
+    const dist = gr.width + 16, opt = { duration: 340, easing: "cubic-bezier(.22,1,.36,1)", fill: "both" };
+    const a1 = snap.animate([{ transform: `translateX(${cur}px)` }, { transform: `translateX(${-dir * dist}px)` }], opt);
+    const a2 = g.animate([{ transform: `translateX(${cur + dir * dist}px)` }, { transform: "none" }], opt);
+    const end = () => {
+      layer.remove();
+      a2.cancel();
+      done();
     };
-    out.finished.then(enter, enter);
+    Promise.all([a1.finished, a2.finished]).then(end, end);
   }
   /** Pasa a la pestaña siguiente (+1) o anterior (-1) sin gesto (instantáneo). */
   _swGo(dir) {

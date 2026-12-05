@@ -3,6 +3,7 @@
 Versión publicada: v2.22.0 (v2.23.0 y v2.24.0 en PR) · Commit de referencia: `e28baf1` · Actualizado: 2026-12-02
 
 ## Funciona (comprobado)
+- v2.25.0 (PR): deslizar el dedo por el contenido cambia de pestaña (izquierda = siguiente, derecha = anterior), con opción para quitarlo por dispositivo en Configuración. Probado en Chrome sin pantalla con toques reales (CDP); falta en la tablet real.
 - v2.24.0 (PR): SOC real opcional por batería (sensor extra, junto al del BMS con su desvío y en la gráfica de 48 h) y gráfica temporal de desfase real frente al del BMS (a retirar tras calibrar). Probado con pytest y sintaxis del panel; falta verlo en la casa real con el contador propio de ESPHome.
 - v2.23.0 (PR): SiAR es opcional y viene de la integración SiAR (`manu8613/siar-ha` ≥ 0.2.0, acción `siar.get_readings`); fuera las consultas y credenciales propias. Probado con pytest y en Home Assistant 2026.11.3 con las dos integraciones y un SiAR simulado: actualización desde la 2.22.0 (borra credenciales, reconoce la estación), alta, Configurar → Solar y tarjeta del panel.
 - v2.22.0 (PR): tarjeta Sol con la trayectoria real del sol (altura frente a hora, escala fija del año, referencia del 21 de junio), altura, azimut y mediodía solar; corregido el punto que no caía sobre el arco. Comprobado en Chrome sin pantalla (tarde de noviembre, noche y 21 de junio) y la posición frente al cálculo en Python (misma cifra).

@@ -3,6 +3,7 @@
 Versión publicada: v2.22.0 (v2.23.0 y v2.24.0 en PR) · Commit de referencia: `e28baf1` · Actualizado: 2026-12-02
 
 ## Funciona (comprobado)
+- v2.25.2 (PR): el cambio de pestaña con el dedo ya no deja la pantalla vacía: la pestaña que se va (copia) y la nueva se mueven a la vez como un carrusel, sin fundido. Medido en un vídeo de la tablet real (vacíos de 150 a 650 ms) y en Chrome sin pantalla con toques reales (hueco entre páginas de 16 px, nunca vacío); falta ver el resultado en la tablet real.
 - v2.25.1 (PR): el deslizamiento entre pestañas es dinámico (el contenido sigue al dedo, sale y entra con animación, goma en los extremos, vuelve si no se llega al umbral, vale el golpe rápido). Probado en Chrome sin pantalla con toques reales (CDP) midiendo la transición cuadro a cuadro; falta en la tablet real.
 - v2.25.0 (PR): deslizar el dedo por el contenido cambia de pestaña (izquierda = siguiente, derecha = anterior), con opción para quitarlo por dispositivo en Configuración. Probado en Chrome sin pantalla con toques reales (CDP); falta en la tablet real.
 - v2.24.0 (PR): SOC real opcional por batería (sensor extra, junto al del BMS con su desvío y en la gráfica de 48 h) y gráfica temporal de desfase real frente al del BMS (a retirar tras calibrar). Probado con pytest y sintaxis del panel; falta verlo en la casa real con el contador propio de ESPHome.

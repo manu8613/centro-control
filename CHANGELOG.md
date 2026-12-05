@@ -8,6 +8,11 @@ versión → reinicia Home Assistant.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 las versiones [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 
+## [2.25.2] - 2026-12-05
+
+### Corregido
+- **Deslizar entre pestañas sin el «vacío»**: antes la pestaña actual se desvanecía del todo y la nueva tardaba en aparecer, dejando la pantalla vacía un momento (de 150 a 650 ms en la tablet). Ahora, al soltar, la pestaña que se va (una copia) y la nueva se mueven a la vez, pegadas como un carrusel, sin fundido: mientras la nueva se dibuja se sigue viendo la anterior. Al arrastrar ya no se atenúa el contenido.
+
 ## [2.25.1] - 2026-12-05
 
 ### Cambiado

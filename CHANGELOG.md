@@ -8,6 +8,11 @@ versión → reinicia Home Assistant.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 las versiones [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 
+## [2.25.0] - 2026-12-05
+
+### Añadido
+- **Deslizar el dedo para cambiar de pestaña**: en la tablet o el móvil, desliza el contenido a la izquierda para pasar a la pestaña siguiente y a la derecha para volver a la anterior (siguen el orden y las pestañas visibles de la barra, sin dar la vuelta en los extremos). No actúa con gestos verticales o cortos, sobre deslizadores y campos, en el modo Diseño ni con la ventana del videoportero abierta. Se puede desactivar por dispositivo en Configuración → Cambio automático de pestañas.
+
 ## [2.24.0] - 2026-12-02
 
 ### Añadido

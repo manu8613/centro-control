@@ -143,7 +143,7 @@ nav button:hover{color:${C.text};background:#0b1a30}
 nav button.on{color:${C.cyan};background:${C.cyan}14;box-shadow:inset 0 -2px ${C.cyan}}
 nav .badge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;background:${C.red};color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 8px ${C.red}}
 nav .badge.warn{background:${C.amber};color:#221}
-main{padding:16px;max-width:1800px;margin:0 auto;container-type:inline-size}
+main{padding:16px;max-width:1800px;margin:0 auto;container-type:inline-size;min-height:70vh}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));column-gap:16px;row-gap:0;grid-auto-rows:8px;align-items:start}
 .sec{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;align-content:start}
 .sec{position:relative;grid-column:var(--cs,auto) / span var(--sp,1)}
@@ -472,6 +472,12 @@ class CentroControlPanel extends HTMLElement {
     root.addEventListener("dragleave", (e) => this._dragMark(null));
     root.addEventListener("drop", (e) => this._drop(e));
     root.addEventListener("dragend", () => this._dragEnd());
+    const main = root.querySelector("main");
+    if (main) {
+      main.addEventListener("touchstart", (e) => this._swStart(e), { passive: true });
+      main.addEventListener("touchend", (e) => this._swEnd(e), { passive: true });
+      main.addEventListener("touchcancel", () => (this._sw = null), { passive: true });
+    }
     root.addEventListener("pointerdown", (e) => this._grabStart(e));
     root.addEventListener("pointermove", (e) => this._grabMove(e));
     root.addEventListener("pointerup", (e) => this._grabEnd(e, true));
@@ -568,6 +574,7 @@ class CentroControlPanel extends HTMLElement {
     }
     this._rot = {
       on: r.on === true,
+      swipe: r.swipe !== false,
       secs: ROT_SECS.includes(r.secs) ? r.secs : ROT_DEFAULT.secs,
       resume: ROT_RESUME.includes(r.resume) ? r.resume : ROT_DEFAULT.resume,
       order: Array.isArray(r.order) ? r.order.filter((k, i) => TABS.some((t) => t[0] === k && k !== "config") && r.order.indexOf(k) === i) : [],
@@ -639,6 +646,7 @@ class CentroControlPanel extends HTMLElement {
   _rotAction(d) {
     const r = this._rotLoad();
     if (d.rot === "toggle") r.on = !r.on;
+    else if (d.rot === "swipe") r.swipe = d.v === "on";
     else if (d.rot === "secs" && ROT_SECS.includes(Number(d.v))) r.secs = Number(d.v);
     else if (d.rot === "resume" && ROT_RESUME.includes(Number(d.v))) r.resume = Number(d.v);
     else if (d.rot === "tab" && TABS.some((t) => t[0] === d.v && d.v !== "config")) r.off = r.off.includes(d.v) ? r.off.filter((k) => k !== d.v) : [...r.off, d.v];
@@ -1268,6 +1276,49 @@ class CentroControlPanel extends HTMLElement {
     this._laySave();
     this._layoutKey = "";
     this._schedule(true);
+  }
+
+  // ---------------------------------------------------------------- deslizar el dedo para cambiar de pestaña
+  /** Elementos donde un gesto horizontal es de otra cosa (deslizadores, campos, vídeo, ventana del videoportero). */
+  _swIgnore(e) {
+    const path = typeof e.composedPath === "function" ? e.composedPath() : [e.target];
+    for (const n of path) {
+      if (!n || n.nodeType !== 1) continue;
+      if (n === this.shadowRoot.querySelector("main")) break;
+      const t = (n.localName || "").toLowerCase();
+      if (["input", "select", "textarea", "video", "canvas", "ha-slider", "ha-control-slider", "ha-camera-stream", "ha-hls-player", "ha-web-rtc-player"].includes(t)) return true;
+      if (n.classList && (n.classList.contains("bell") || n.classList.contains("lay") || n.hasAttribute("data-noswipe"))) return true;
+      if (n.scrollWidth > n.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true;
+    }
+    return false;
+  }
+  _swStart(e) {
+    this._sw = null;
+    if (e.touches.length !== 1 || this._edit || this._dragging || this._bellEl || !this._rotLoad().swipe) return;
+    if (this._swIgnore(e)) return;
+    const t = e.touches[0];
+    this._sw = { x: t.clientX, y: t.clientY, t: Date.now() };
+  }
+  _swEnd(e) {
+    const st = this._sw;
+    this._sw = null;
+    if (!st || e.touches.length || !e.changedTouches.length) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - st.x, dy = t.clientY - st.y;
+    const need = Math.max(60, Math.min(140, (window.innerWidth || 800) * 0.12));
+    if (Date.now() - st.t > 900 || Math.abs(dx) < need || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    if (window.getSelection && String(window.getSelection()).length) return;
+    this._swGo(dx < 0 ? 1 : -1);
+  }
+  /** Pasa a la pestaña siguiente (+1) o anterior (-1) de las visibles en la barra; sin dar la vuelta en los extremos. */
+  _swGo(dir) {
+    const keys = this._orderedTabs().filter((t) => this._tabVisible(t[0])).map((t) => t[0]);
+    const i = keys.indexOf(this._tab), j = i + dir;
+    if (i < 0 || j < 0 || j >= keys.length) return false;
+    this._go(keys[j]);
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce && this._grid && this._grid.animate) setTimeout(() => this._grid.animate([{ transform: `translateX(${dir * 36}px)`, opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "ease-out" }), 40);
+    return true;
   }
 
   _go(tab) {
@@ -3505,6 +3556,7 @@ class CentroControlPanel extends HTMLElement {
       <div class="small muted" style="margin:12px 0 6px">Tiempo en cada pestaña</div><div class="chips">${ROT_SECS.map((s) => chip("secs", s, fmtSecs(s), s === r.secs)).join("")}</div>
       <div class="small muted" style="margin:12px 0 6px">Si tocas la pantalla, seguir pasando pestañas tras</div><div class="chips">${ROT_RESUME.map((s) => chip("resume", s, fmtSecs(s), s === r.resume)).join("")}</div>
       ${warn}
+      <div class="small muted" style="margin:12px 0 6px">Deslizar el dedo a izquierda o derecha para cambiar de pestaña (en este dispositivo)</div><div class="chips">${chip("swipe", "on", "Sí", r.swipe)}${chip("swipe", "off", "No", !r.swipe)}</div>
       <div class="small muted" style="margin-top:10px">También puedes activarlo con el botón <b>Rotar</b> de la barra. No cambia de pestaña mientras estás en Configuración ni en el modo Diseño.</div>`,
       { c: C.cyan }
     );

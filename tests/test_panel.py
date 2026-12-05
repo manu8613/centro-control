@@ -371,3 +371,14 @@ def test_caldera_shows_bus_collisions_and_trials():
     # Los servicios que llama el panel existen.
     services = (Path(__file__).parents[1] / "custom_components/centro_control/services.yaml").read_text(encoding="utf-8")
     assert all(f"prueba_convivencia_{s}:" in services for s in ("iniciar", "parar", "borrar"))
+
+
+def test_panel_js_swipe_between_tabs():
+    js = (Path(__file__).parents[1] / "custom_components/centro_control/frontend/centro-control-panel.js").read_text(encoding="utf-8")
+    # El contenido escucha los toques (pasivos) y el gesto no actúa en modo Diseño, con la ventana del videoportero
+    # abierta ni sobre deslizadores o campos; se puede quitar por dispositivo en Configuración.
+    assert 'main.addEventListener("touchstart"' in js and 'main.addEventListener("touchend"' in js
+    block = js.split("_swStart(e) {")[1].split("_swEnd(e) {")[0]
+    assert "this._edit" in block and "this._bellEl" in block and "swipe" in block
+    assert '"input"' in js.split("_swIgnore(e) {")[1].split("_swStart(e) {")[0]
+    assert 'data-rot="swipe"' in js or 'chip("swipe"' in js

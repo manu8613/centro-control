@@ -614,6 +614,9 @@
       "soc_bateria": {
         "name": "Carga de la batería"
       },
+      "prevision_soc_ocaso": {
+        "name": "Previsión de carga hasta el ocaso"
+      },
       "diferencia_soc": {
         "name": "Diferencia de SOC entre baterías"
       },

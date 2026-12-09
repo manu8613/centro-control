@@ -11,7 +11,7 @@ from typing import Any
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, SUN_EVENT_SUNSET
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, State, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -22,6 +22,7 @@ from homeassistant.helpers.event import (
     async_track_time_interval,
 )
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
@@ -103,6 +104,7 @@ from .insights import summary
 from .model import Model
 from .problems import Debouncer, Live, Problem, evaluate
 from .solar_plan import build_plan, daily_load_from_history, normalize_forecast
+from .sunset_forecast import forecast_to_sunset
 from .tariff import (
     Scenario,
     Tariff,
@@ -329,6 +331,8 @@ class CentroManager(DataUpdateCoordinator[None]):
         self.live: dict[str, Any] = {}
         self.forecast: dict[str, Any] = {}
         self.solar_plan: dict[str, Any] = {}
+        self.sunset_forecast: dict[str, Any] = {}
+        self._sunset_at = 0.0
         self.weather_days: list[dict[str, Any]] = []
         self._weather_at = 0.0
         self.weather_info: dict[str, Any] = {}
@@ -754,6 +758,7 @@ class CentroManager(DataUpdateCoordinator[None]):
         if ts - self._forecast_at > 300:
             self._update_forecast(now)
         self._update_solar_plan(now, ts)
+        self._update_sunset_forecast(now, ts)
         self._check_zone_limits(now)
         self.async_set_updated_data(None)
 
@@ -1077,6 +1082,41 @@ class CentroManager(DataUpdateCoordinator[None]):
             )
         except Exception:  # noqa: BLE001 - advice must never break the live data
             _LOGGER.exception("No se pudo calcular la recomendación de carga por red")
+
+    # ================================================================ battery charge until sunset
+    def _update_sunset_forecast(self, now: datetime, ts: float) -> None:
+        """How full the battery should get before sunset, from the sky as it is now (every 30 s)."""
+        if ts - self._sunset_at < 30:
+            return
+        self._sunset_at = ts
+        m = self.model
+        if not m.bank or not m.capacity_kwh:
+            self.sunset_forecast = {}
+            return
+        try:
+            sunset = get_astral_event_date(self.hass, SUN_EVENT_SUNSET, now.date())
+            load = self.live.get("load_w")
+            usual = daily_load_from_history(self.counters.history, now.date())
+            if load is not None and usual:
+                load = 0.5 * load + 0.5 * usual * 1000 / 24  # current load blended with the usual average
+            out = forecast_to_sunset(
+                now_ts=ts,
+                sunset_ts=sunset.timestamp() if sunset else None,
+                latitude=float(self.hass.config.latitude),
+                longitude=float(self.hass.config.longitude),
+                soc_now=self.live.get("soc"),
+                capacity_kwh=m.capacity_kwh,
+                reserve_pct=m.num(CONF_SOC_MIN, 10),
+                pv_w=self.live.get("pv_w"),
+                load_w=load,
+                peak_w=m.peak_wp,
+            )
+            full_ts = out.pop("llena_ts", None)
+            out["llena_a_las"] = dt_util.utc_from_timestamp(full_ts).isoformat(timespec="seconds") if full_ts else None
+            out["ocaso"] = sunset.isoformat(timespec="seconds") if sunset else None
+            self.sunset_forecast = out
+        except Exception:  # noqa: BLE001 - a forecast must never break the live data
+            _LOGGER.exception("No se pudo calcular la previsión de carga hasta el ocaso")
 
     async def _fetch_weather(self, entity_id: str) -> None:
         """Forecast of the weather entity: daily, else twice-daily, else hourly (cloud_coverage when it has it)."""

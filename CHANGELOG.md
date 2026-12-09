@@ -8,6 +8,15 @@ versión → reinicia Home Assistant.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 las versiones [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 
+## [2.26.0] - 2026-12-09
+
+### Añadido
+- **Previsión de carga hasta el ocaso** en el flujo de energía del Puente de mando: según la producción solar de ahora, el consumo y la hora estimada de la puesta del sol, indica si la batería llegará al 100 % (y a qué hora) o hasta qué porcentaje. Muestra la carga actual y la ganancia prevista, una curva de las próximas horas, las horas de sol que quedan y el sobrante tras llenar. Parte de que el cielo seguirá como ahora hasta el ocaso, así que es una estimación que se recalcula cada pocos segundos.
+- Nuevo sensor **Previsión de carga hasta el ocaso** (`prevision_soc_ocaso`, en %) con los atributos `estado`, `soc_final`, `llena_a_las`, `faltan_kwh`, `sobrante_kwh`, `pv_kwh`, `sol_min`, `ocaso` y `curva`. Queda en «desconocido» de noche o si faltan datos.
+
+### Cambiado
+- **Consumos por circuito del flujo**: en lugar de «pinzas» bajo el gráfico, ahora son una lista con barras (los 8 mayores, de más a menos) junto a la tarjeta de previsión. En pantallas estrechas se apilan en una columna. En pantallas bajas (tablet en horizontal) el gráfico se reduce para que quepa todo.
+
 ## [2.25.2] - 2026-12-05
 
 ### Corregido

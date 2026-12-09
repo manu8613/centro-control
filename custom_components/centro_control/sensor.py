@@ -122,6 +122,11 @@ def _batteries(m: CentroManager) -> dict[str, Any]:
     }
 
 
+def _sunset_attrs(m: CentroManager) -> dict[str, Any]:
+    keys = ("estado", "soc_final", "llena_a_las", "faltan_kwh", "sobrante_kwh", "pv_kwh", "sol_min", "ocaso", "curva")
+    return {k: m.sunset_forecast.get(k) for k in keys}
+
+
 def _soc_pair(m: CentroManager) -> dict[str, Any]:
     return {"baterias": [{"nombre": n, "soc": v} for n, v in m.live.get("soc_pair", [])]}
 
@@ -319,6 +324,14 @@ MAIN: tuple[CentroSensorDescription, ...] = (
         device_class=SensorDeviceClass.BATTERY,
         state_class=SensorStateClass.MEASUREMENT,
         value=_live("soc", 1),
+    ),
+    CentroSensorDescription(
+        key="prevision_soc_ocaso",
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=0,
+        icon="mdi:battery-clock",
+        value=lambda m: m.sunset_forecast.get("soc_max"),
+        attrs=_sunset_attrs,
     ),
     CentroSensorDescription(
         key="diferencia_soc",

@@ -217,6 +217,17 @@ svg text{font-family:inherit}
 .flow .ln{fill:none;stroke-width:2.2;stroke-dasharray:6 10;animation:dash var(--d,1.5s) linear infinite}
 @keyframes dash{to{stroke-dashoffset:-32}}
 .flow .node circle.ring{filter:drop-shadow(0 0 6px var(--c))}
+.fwrap{container-type:inline-size}
+@media (min-width:700px) and (max-height:760px){.fwrap svg.flow{max-height:290px!important}}
+.fbot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:6px}.fbot.one{grid-template-columns:1fr}
+@container (max-width:520px){.fbot{grid-template-columns:1fr}}
+.pbox{background:#06101f;border:1px solid color-mix(in srgb,var(--c,#1d3557) 45%,#12223a);border-radius:12px;padding:10px 12px;min-width:0}
+.pfh{font-size:11px;letter-spacing:.12em;font-weight:700;color:${C.muted};margin-bottom:4px}
+.pb{display:flex;align-items:center;gap:8px;min-height:28px;font-size:13px;cursor:pointer}.pb .pn{flex:0 0 46%;min-width:0;display:flex;align-items:center;gap:6px}.pb .pi{flex:none;display:flex;color:var(--c)}.pb .pt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pb .bar{flex:1;height:6px}.pb .pw{flex:0 0 auto;min-width:52px;text-align:right;font-variant-numeric:tabular-nums;color:${C.muted}}
+.pf{cursor:pointer}.pfv{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.pfv b{font-size:32px;line-height:38px;font-weight:800}.pfv span{font-size:13px}
+.pfb{position:relative;height:8px;border-radius:5px;background:#0d1c33;overflow:hidden;margin-top:4px}.pfb i{position:absolute;top:0;bottom:0;left:0;background:${C.green};box-shadow:0 0 8px ${C.green}}.pfb i.g{background:repeating-linear-gradient(135deg,var(--c) 0 4px,#0d1c33 4px 8px);box-shadow:none}
+.pfx{display:flex;justify-content:space-between;font-size:11.5px;color:${C.muted}}
+.pfm{margin-top:8px;font-size:13px;line-height:18px;color:${C.muted}}.pfm>div{color:${C.text}}.pfchip{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.05em;border-radius:8px;padding:4px 8px;margin-bottom:6px}
 .pulse{animation:pulse 2s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}
 .light{display:flex;align-items:center;gap:10px}.light .ic{cursor:pointer}.light.on .ic{color:${C.gold};background:${C.gold}26;box-shadow:0 0 16px ${C.gold}88}
 .light.off .ic{color:#5c7089;background:#0d1c33;box-shadow:none}.light .grow{flex:1;min-width:0}
@@ -1665,7 +1676,7 @@ class CentroControlPanel extends HTMLElement {
     const sToG = Math.max(-G, 0);
     const gToB = G > 0 ? Math.max(Math.max(-B, 0) - sToB, 0) : 0;
     const bToH = Math.max(B, 0), gToH = Math.max(Math.max(G, 0) - gToB, 0);
-    const nodes = { solar: [300, 80], grid: [90, 210], bat: [510, 210], home: [300, 300] };
+    const nodes = { solar: [300, 70], grid: [90, 190], bat: [510, 190], home: [300, 270] };
     const line = (a, b, w, color, rev = false) => {
       if (!(w > 15)) return `<path d="M${a[0]},${a[1]} L${b[0]},${b[1]}" stroke="#14233b" stroke-width="2" fill="none"/>`;
       const dur = Math.max(0.35, 3 - Math.log10(w) * 0.75);
@@ -1676,10 +1687,10 @@ class CentroControlPanel extends HTMLElement {
       <g class="node" data-more="${esc(entity || "")}" style="cursor:pointer;--c:${color}">
         <circle class="ring" cx="${x}" cy="${y}" r="44" fill="#06101f" stroke="${color}" stroke-width="3"/>
         <foreignObject x="${x - 14}" y="${y - 32}" width="28" height="28"><div xmlns="http://www.w3.org/1999/xhtml" style="color:${color};display:flex;justify-content:center">${icon(ic)}</div></foreignObject>
-        <text x="${x}" y="${y + 10}" text-anchor="middle" fill="${C.text}" font-size="15" font-weight="800">${value}</text>
-        <text x="${x}" y="${key === "solar" ? y - 54 : y + 66}" text-anchor="middle" fill="${C.muted}" font-size="12.5">${label}</text>
+        <text x="${x}" y="${y + 10}" text-anchor="middle" fill="${C.text}" font-size="16.5" font-weight="800">${value}</text>
+        <text x="${x}" y="${key === "solar" ? y - 54 : y + 66}" text-anchor="middle" fill="${C.muted}" font-size="15">${label}</text>
       </g>`;
-    let svg = `<svg class="flow" viewBox="0 0 600 380" style="width:100%;max-height:420px">`;
+    let svg = `<svg class="flow" viewBox="0 0 600 340" style="width:100%;max-height:380px">`;
     if (hasPV) svg += line(nodes.solar, nodes.home, sToH, C.amber) + line(nodes.solar, nodes.grid, sToG, C.amber) + (hasBat ? line(nodes.solar, nodes.bat, sToB, C.amber) : "");
     svg += line(nodes.grid, nodes.home, gToH, C.cyan);
     if (hasBat) svg += line(nodes.bat, nodes.home, bToH, C.green) + line(nodes.grid, nodes.bat, gToB, C.cyan);
@@ -1688,9 +1699,46 @@ class CentroControlPanel extends HTMLElement {
     if (hasBat) svg += node("bat", nodes.bat, C.green, "mdi:home-battery", fmtW(Math.abs(B)), `Batería ${soc === null ? "" : fmt(soc, 0) + " %"} ${B > 15 ? "↑" : B < -15 ? "↓" : ""}`, this.id("potencia_bateria"));
     svg += node("home", nodes.home, C.pink, "mdi:home-lightning-bolt", fmtW(H), "Casa", this.id("potencia_consumo"));
     svg += `</svg>`;
-    const circuits = (this.A("potencia_consumo", "circuitos") || []).filter((c) => c.en_total !== false && isNum(c.w)).slice(0, 6);
-    const chips = circuits.map((c, i) => `<span class="chip" data-more="${esc((this.cfg.circuits || []).find((x) => x.id === c.id)?.power || "")}" style="border-color:${PALETTE[(i + 1) % PALETTE.length]};color:${PALETTE[(i + 1) % PALETTE.length]}">${icon(c.icono || "mdi:flash")} ${esc(c.nombre)} · ${fmtW(c.w)}</span>`).join("");
-    return svg + (chips ? `<div class="chips" style="justify-content:center;margin-top:4px">${chips}</div>` : "");
+    const all = (this.A("potencia_consumo", "circuitos") || []).filter((c) => c.en_total !== false && isNum(c.w));
+    const top = all.map((c, i) => ({ c, col: PALETTE[(i + 1) % PALETTE.length] })).sort((a, b) => b.c.w - a.c.w).slice(0, 8);
+    const peak = Math.max(...top.map((x) => x.c.w), 1);
+    const rows = top.map(({ c, col }) => `<div class="pb" data-more="${esc((this.cfg.circuits || []).find((x) => x.id === c.id)?.power || "")}" style="--c:${col}"><span class="pn"><span class="pi">${icon(c.icono || "mdi:flash")}</span><span class="pt">${esc(c.nombre)}</span></span><span class="bar"><i style="width:${Math.max(2, Math.round((100 * Math.max(c.w, 0)) / peak))}%"></i></span><span class="pw">${fmtW(c.w)}</span></div>`).join("");
+    const left = rows ? `<div class="pbox"><div class="pfh">CONSUMOS POR CIRCUITO</div>${rows}</div>` : "";
+    const right = hasBat ? this.sunsetCard() : "";
+    const bottom = left || right ? `<div class="fbot${left && right ? "" : " one"}">${left}${right}</div>` : "";
+    return `<div class="fwrap">${svg}${bottom}</div>`;
+  }
+
+  /** Battery forecast until sunset: highest SOC expected, when it would be full and the curve of the next hours. */
+  sunsetCard() {
+    const e = this.id("prevision_soc_ocaso");
+    if (!e) return "";
+    const st = this.a(e, "estado");
+    const soc = this.N("soc_bateria"), topSoc = this.N("prevision_soc_ocaso");
+    const full = st === "llena", part = st === "parcial" && topSoc !== null && soc !== null;
+    const sunset = this.a(e, "ocaso") ? new Date(this.a(e, "ocaso")) : null;
+    const head = `PREVISIÓN AL OCASO${sunset ? " · " + hhmm(sunset) : ""}`;
+    if (!full && !part) {
+      const why = st === "sin_sol" ? "Sin sol ahora: la previsión se calcula de día." : "Faltan datos (carga, producción o consumo) para estimarla.";
+      return `<div class="pbox pf" data-more="${esc(e)}"><div class="pfh">${head}</div><div class="pfv"><b class="muted">—</b></div><div class="pfm">${why}</div></div>`;
+    }
+    const col = full ? C.green : topSoc >= 80 ? C.gold : C.orange;
+    const fullAt = this.a(e, "llena_a_las") ? new Date(this.a(e, "llena_a_las")) : null;
+    const val = full ? "100 %" : `≈ ${fmt(topSoc, 0)} %`;
+    const sub = full ? (fullAt && fullAt - Date.now() > 120000 ? `llena hacia las ${hhmm(fullAt)}` : "ya está llena") : `faltan ${fmt(this.a(e, "faltan_kwh"), 1)} kWh`;
+    const gain = Math.max(0, Math.min(100 - soc, topSoc - soc));
+    const left = this.a(e, "sol_min");
+    const lines = [isNum(left) ? `Sol: ${Math.floor(left / 60)} h ${String(left % 60).padStart(2, "0")} min` : "", full && isNum(this.a(e, "sobrante_kwh")) ? `Sobrante tras llenar: ${fmt(this.a(e, "sobrante_kwh"), 1)} kWh` : ""].filter(Boolean).map((t) => `<div>${t}</div>`).join("");
+    const curve = this.a(e, "curva") || [];
+    let chart = "";
+    if (curve.length > 1) {
+      const span = Math.max(curve[curve.length - 1][0], 1);
+      const lo = Math.floor(Math.min(...curve.map((p) => p[1]), soc) / 10) * 10;
+      const X = (m) => ((200 * m) / span).toFixed(1), Y = (v) => (6 + (44 * (100 - v)) / Math.max(100 - lo, 10)).toFixed(1);
+      const pts = curve.map((p) => `${X(p[0])},${Y(p[1])}`).join(" ");
+      chart = `<svg viewBox="0 0 200 56" preserveAspectRatio="none" style="width:100%;height:46px;display:block;margin-top:8px"><line x1="0" y1="${Y(100)}" x2="200" y2="${Y(100)}" stroke="${C.green}" stroke-width="1" stroke-dasharray="4 4" opacity=".6" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div class="pfx"><span>ahora</span><span>${hhmm(sunset)}</span></div>`;
+    }
+    return `<div class="pbox pf" data-more="${esc(e)}" style="--c:${col}"><div class="pfh">${head}</div><div class="pfv"><b style="color:${col}">${val}</b><span>${sub}</span></div><div class="pfb"><i style="width:${soc}%"></i><i class="g" style="left:${soc}%;width:${gain}%"></i></div>${chart}<div class="pfm"><span class="pfchip" style="color:${col};background:${col}22">${full ? "LLEGARÁ AL 100 %" : "NO LLEGA AL 100 %"}</span>${lines}</div></div>`;
   }
 
   sources24h() {

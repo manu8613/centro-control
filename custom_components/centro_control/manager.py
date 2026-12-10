@@ -1113,6 +1113,7 @@ class CentroManager(DataUpdateCoordinator[None]):
             )
             full_ts = out.pop("llena_ts", None)
             out["llena_a_las"] = dt_util.utc_from_timestamp(full_ts).isoformat(timespec="seconds") if full_ts else None
+            out["reserva_pct"] = m.num(CONF_SOC_MIN, 10)
             out["ocaso"] = sunset.isoformat(timespec="seconds") if sunset else None
             self.sunset_forecast = out
         except Exception:  # noqa: BLE001 - a forecast must never break the live data

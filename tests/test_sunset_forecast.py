@@ -106,3 +106,13 @@ def test_chart_curve_starts_now_and_ends_at_sunset():
     assert curve[0] == [0, 50.0]
     assert curve[-1][0] == out["sol_min"]
     assert [p[0] for p in curve] == sorted(p[0] for p in curve)
+
+
+def test_energia_disponible_y_hueco():
+    """The detail card shows the energy that can enter the battery and the room left in it."""
+    out = _run(now_ts=_ts(12), soc_now=60.0)
+    assert out["hueco_kwh"] == pytest.approx(32.0 * 0.4, abs=0.01)
+    assert out["disponible_kwh"] > 0
+    assert out["ganancia_kwh"] == pytest.approx(32.0 * (out["soc_max"] - 60.0) / 100, abs=0.02)
+    # whatever is available either fills the room or is the whole gain
+    assert out["ganancia_kwh"] <= out["disponible_kwh"] + 0.02

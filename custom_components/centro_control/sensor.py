@@ -123,7 +123,7 @@ def _batteries(m: CentroManager) -> dict[str, Any]:
 
 
 def _sunset_attrs(m: CentroManager) -> dict[str, Any]:
-    keys = ("estado", "soc_final", "llena_a_las", "faltan_kwh", "sobrante_kwh", "pv_kwh", "sol_min", "ocaso", "curva")
+    keys = ("estado", "soc_final", "llena_a_las", "faltan_kwh", "sobrante_kwh", "pv_kwh", "disponible_kwh", "hueco_kwh", "ganancia_kwh", "reserva_pct", "sol_min", "ocaso", "curva")
     return {k: m.sunset_forecast.get(k) for k in keys}
 
 

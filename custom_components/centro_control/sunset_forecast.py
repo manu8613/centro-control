@@ -83,7 +83,7 @@ def forecast_to_sunset(
     energy = capacity_kwh * soc / 100
     peak_kwh = energy
     full_ts: float | None = now_ts if soc >= FULL_PCT else None
-    surplus = pv_kwh = 0.0
+    surplus = pv_kwh = avail = 0.0
     curve = [[0, round(soc, 1)]]
     next_curve = now_ts + CURVE_EVERY_S
 
@@ -100,6 +100,7 @@ def forecast_to_sunset(
             if max_charge_w is not None and max_charge_w > 0:
                 into = min(into, max_charge_w)
             add = into * dt / 3600 / 1000
+            avail += add
             room = capacity_kwh - energy
             if add > room:
                 surplus += (add - room) / CHARGE_EFF
@@ -124,6 +125,9 @@ def forecast_to_sunset(
         "faltan_kwh": round(capacity_kwh * (100 - soc_max) / 100, 2),
         "sobrante_kwh": round(surplus, 2),
         "pv_kwh": round(pv_kwh, 2),
+        "disponible_kwh": round(avail, 2),
+        "hueco_kwh": round(capacity_kwh * (100 - soc) / 100, 2),
+        "ganancia_kwh": round(capacity_kwh * max(soc_max - soc, 0.0) / 100, 2),
         "sol_min": sol_min,
         "curva": curve,
     }

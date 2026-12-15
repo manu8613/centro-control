@@ -40,7 +40,10 @@ cualquier parte (van a la sección más cercana). Las secciones enteras se
 arrastran por su asa ✥ y caen en la columna donde sueltas su borde izquierdo,
 en el primer hueco libre; el resto sube solo a ocupar los huecos, sin espacios
 muertos. «Nueva sección» crea un espacio vacío del ancho y alto que
-quieras, y «Añadir» admite indicadores, marcadores de aguja y gráficas.
+quieras, y «Añadir» admite indicadores, marcadores de aguja y gráficas. El
+botón ▦ Libre / ⇅ Vertical / ⇆ Horizontal de cada sección coloca sus tarjetas
+según su ancho, una debajo de otra o todas en fila. El panel ocupa siempre todo
+el ancho de la ventana y se adapta solo a la tablet, el PC y el móvil.
 
 ## Las 14 pestañas
 

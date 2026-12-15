@@ -387,3 +387,16 @@ def test_panel_js_swipe_between_tabs():
     assert "this._edit" in block and "this._bellEl" in block and "swipe" in block
     assert '"input"' in js.split("_swIgnore(e) {")[1].split("_swStart(e) {")[0]
     assert 'data-rot="swipe"' in js or 'chip("swipe"' in js
+
+
+def test_panel_js_card_arrangement_and_full_width():
+    js = (Path(__file__).parents[1] / "custom_components/centro_control/frontend/centro-control-panel.js").read_text(encoding="utf-8")
+    # Cada sección alterna libre / vertical / horizontal desde Diseño y se guarda por pestaña y dispositivo.
+    assert 'data-lay="sec-o"' in js and 'd.lay === "sec-o"' in js and "if (!L.o) L.o = {}" in js
+    assert ".sec.ov>[data-k]{grid-column:1/-1!important}" in js and ".sec.oh{" in js
+    # Borrar una sección propia también borra su colocación.
+    assert "L.cards, L.o]) delete m[d.id]" in js
+    # El panel ocupa toda la ventana (sin tope de ancho) y rellena los huecos.
+    assert "max-width:1800px" not in js and "grid-auto-flow:row dense" in js
+    fill = js.split("  _fill() {")[1].split("  _pack() {")[0]
+    assert "--sp" in fill and "this._fn = n" in fill

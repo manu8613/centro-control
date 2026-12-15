@@ -3,6 +3,7 @@
 Versión publicada: v2.22.0 (v2.23.0 y v2.24.0 en PR) · Commit de referencia: `e28baf1` · Actualizado: 2026-12-02
 
 ## Funciona (comprobado)
+- v2.27.0 (PR): botón ▦ Libre / ⇅ Vertical / ⇆ Horizontal por sección en Diseño y panel al 100 % del ancho (sin tope de 1800 px, huecos rellenados y secciones que se estiran hasta el borde). Probado en Chrome sin pantalla a 2560, 1735, 1340, 800 y 390 px (sin desbordes ni errores de consola); falta verlo en la tablet real.
 - v2.25.2 (PR): el cambio de pestaña con el dedo ya no deja la pantalla vacía: la pestaña que se va (copia) y la nueva se mueven a la vez como un carrusel, sin fundido. Medido en un vídeo de la tablet real (vacíos de 150 a 650 ms) y en Chrome sin pantalla con toques reales (hueco entre páginas de 16 px, nunca vacío); falta ver el resultado en la tablet real.
 - v2.25.1 (PR): el deslizamiento entre pestañas es dinámico (el contenido sigue al dedo, sale y entra con animación, goma en los extremos, vuelve si no se llega al umbral, vale el golpe rápido). Probado en Chrome sin pantalla con toques reales (CDP) midiendo la transición cuadro a cuadro; falta en la tablet real.
 - v2.25.0 (PR): deslizar el dedo por el contenido cambia de pestaña (izquierda = siguiente, derecha = anterior), con opción para quitarlo por dispositivo en Configuración. Probado en Chrome sin pantalla con toques reales (CDP); falta en la tablet real.
@@ -48,6 +49,12 @@ Versión publicada: v2.22.0 (v2.23.0 y v2.24.0 en PR) · Commit de referencia: `
 
 ## Últimos cierres
 <!-- Pegar aquí el bloque CIERRE de cada tarea (ver CLAUDE.md). Conservar solo los 5 últimos. -->
+
+**Centro de Control · feat/disposicion-tarjetas · v2.27.0**
+- Objetivo: poder colocar las tarjetas de una sección en vertical u horizontal y que el panel aproveche siempre toda la ventana.
+- Cambios: `L.o` por sección y botón `sec-o` (clases `ov`/`oh`, vuelta a una columna en ≤ 690 px); `_fill()` (estira secciones hacia columnas libres, se rehace al cambiar el número de columnas); `main` sin `max-width`, cuadrícula `row dense` y `minmax(min(320px,100%),1fr)`; botones de sección que saltan de línea con el `padding-top` calculado en `_pack()`.
+- Pruebas: pytest; Chrome sin pantalla con persianas y estores simulados en las tres colocaciones y a cinco anchos.
+- Pendientes: verlo en la tablet real.
 
 **Centro de Control · fix/caldera-cortes-breves · v2.16.1**
 - Objetivo: que la pestaña Caldera no vaya y venga entre «con datos» y «sin datos».

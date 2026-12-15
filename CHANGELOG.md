@@ -8,6 +8,15 @@ versión → reinicia Home Assistant.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 las versiones [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 
+## [2.27.0] - 2026-12-15
+
+### Añadido
+- **Tarjetas en vertical o en horizontal** (modo Diseño): cada sección tiene un botón nuevo que alterna **▦ Libre** (como hasta ahora, según el ancho de cada tarjeta), **⇅ Vertical** (una tarjeta debajo de otra, a todo el ancho de la sección) y **⇆ Horizontal** (todas en una fila, con el mismo ancho). La etiqueta de la sección lo indica. En pantallas estrechas (móvil) la horizontal pasa a una debajo de otra para que se pueda leer. Se guarda por pestaña y dispositivo.
+
+### Cambiado
+- **El panel aprovecha siempre el 100 % de la ventana**: se quita el tope de 1800 px (en pantallas grandes quedaban franjas vacías a los lados), los huecos se rellenan con las secciones siguientes que caben y, si a la derecha de una sección queda una columna libre en todo su alto, la sección se ensancha sola hasta el borde. Se recalcula al girar la tablet o cambiar el tamaño de la ventana.
+- En secciones estrechas los botones de Diseño pasan a otra línea en vez de tapar la etiqueta de la sección.
+
 ## [2.26.1] - 2026-12-10
 
 ### Cambiado

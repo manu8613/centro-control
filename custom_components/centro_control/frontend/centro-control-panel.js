@@ -143,8 +143,8 @@ nav button:hover{color:${C.text};background:#0b1a30}
 nav button.on{color:${C.cyan};background:${C.cyan}14;box-shadow:inset 0 -2px ${C.cyan}}
 nav .badge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;background:${C.red};color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 8px ${C.red}}
 nav .badge.warn{background:${C.amber};color:#221}
-main{padding:16px;max-width:1800px;margin:0 auto;container-type:inline-size;min-height:70vh;overflow-x:clip;touch-action:pan-y pinch-zoom}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));column-gap:16px;row-gap:0;grid-auto-rows:8px;align-items:start}
+main{padding:16px;box-sizing:border-box;width:100%;margin:0;container-type:inline-size;min-height:70vh;overflow-x:clip;touch-action:pan-y pinch-zoom}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));grid-auto-flow:row dense;column-gap:16px;row-gap:0;grid-auto-rows:8px;align-items:start}
 .sec{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;align-content:start}
 .sec{position:relative;grid-column:var(--cs,auto) / span var(--sp,1)}
 .sec.w2{--sp:2}.sec.w3{--sp:3}.sec.wall,.sec.charts{grid-column:1/-1}
@@ -156,6 +156,10 @@ main{padding:16px;max-width:1800px;margin:0 auto;container-type:inline-size;min-
 @container (max-width:690px){.card.s6.m12{grid-column:span 12}.card.s3.m6,.card.s4.m6{grid-column:span 6}}
 @media(max-width:720px){.card.s6.m12{grid-column:span 12}.card.s3.m6,.card.s4.m6{grid-column:span 6}}
 @media(max-width:720px){.sec.w2,.sec.w3{--sp:1}}
+.sec.ov>[data-k]{grid-column:1/-1!important}
+.sec.oh{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.sec.oh>[data-k]{grid-column:auto!important;grid-row:1}
+@container (max-width:690px){.sec.oh{grid-template-columns:repeat(12,1fr);grid-auto-flow:row}.sec.oh>[data-k]{grid-column:1/-1!important;grid-row:auto}}
+@media(max-width:720px){.sec.oh{grid-template-columns:repeat(12,1fr);grid-auto-flow:row}.sec.oh>[data-k]{grid-column:1/-1!important;grid-row:auto}}
 @media(max-width:760px){header{gap:4px;padding:6px}.brand{letter-spacing:0;margin-right:0}.brand .t{display:none}.laybtn span{display:none}.laybtn{padding:7px}nav button{padding:8px 9px}}
 .laybtn{all:unset;flex:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;color:${C.muted};font-size:13px;white-space:nowrap;border:1px solid #12304d}
 .laybtn:hover,.laybtn.on{color:${C.amber};border-color:${C.amber}88;background:${C.amber}14}
@@ -166,7 +170,7 @@ main{padding:16px;max-width:1800px;margin:0 auto;container-type:inline-size;min-
 main.edit .sec{outline:1px dashed ${C.amber}55;outline-offset:4px;border-radius:12px;padding-top:34px}
 main.edit .sec.dragging{opacity:.35}.secghost{position:fixed;z-index:30;pointer-events:none;box-sizing:border-box;border:2px dashed #22d3ee;border-radius:14px;background:#22d3ee1a;box-shadow:0 0 24px #22d3ee66;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;color:#22d3ee;font-size:12px;letter-spacing:1px;text-transform:uppercase}
 .lay{position:absolute;top:0;right:0;z-index:3;display:flex;gap:4px;align-items:center}
-.lay.sl{left:0;right:auto;top:0;color:${C.amber};font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.lay.sl{left:0;right:auto;top:0;color:${C.amber};font-size:11px;letter-spacing:1px;text-transform:uppercase;max-width:104px;line-height:1.35}.sec>.lay:not(.sl){max-width:calc(100% - 110px);flex-wrap:wrap;justify-content:flex-end}
 .card .lay{top:6px;right:6px}.card .lay button{padding:3px 7px;background:#060d20ee}
 main.edit .card[draggable]{cursor:grab}main.edit .card.dragging{opacity:.35}.card.dropb{box-shadow:-5px 0 0 #22d3ee,0 0 18px #22d3ee66}.card.dropa{box-shadow:5px 0 0 #22d3ee,0 0 18px #22d3ee66}.sec.dropsec{outline:2px solid #22d3ee!important;background:#22d3ee0d}.sec.emptysec{min-height:90px}main.edit .sec.emptysec::after{content:"Sección vacía: suelta aquí una tarjeta";color:#64748b;font-size:12px;align-self:center;grid-column:1/-1;text-align:center}
 main.edit .card,main.edit .title{cursor:default}main.edit .card{padding-top:34px}
@@ -468,7 +472,7 @@ class CentroControlPanel extends HTMLElement {
     holder.classList.toggle("show", !!this._narrow);
     this._grid = root.querySelector(".grid");
     // re-pack inside the observer callback (before the browser paints), so a section that grows is never drawn over the next one
-    if (typeof ResizeObserver === "function") this._ro = new ResizeObserver(() => this._pack());
+    if (typeof ResizeObserver === "function") this._ro = new ResizeObserver(() => (this._cols().n !== this._fn ? this._fill() : this._pack()));
     root.addEventListener("click", (e) => this._click(e));
     const nav = root.querySelector("nav");
     if (nav) {
@@ -814,14 +818,14 @@ class CentroControlPanel extends HTMLElement {
     for (const u of this._layTab().secs) sections.push({ id: "n_" + u.id, cards: [], user: true });
     sections = this._applyLayout(sections);
     if (this._edit)
-      sections.unshift({ id: "_lay", cls: "wall", cards: [{ k: "_layinfo", html: `${icon("mdi:gesture-tap-hold")}<span>Modo diseño: arrastra tarjetas, títulos y gráficas a otro sitio (con el ratón desde cualquier punto; con el dedo, desde el asa ✥) y suéltalas en cualquier parte: van a la sección más cercana. Las secciones enteras se mueven con su asa ✥ (arriba a la derecha de cada una): caen en la columna donde sueltas su borde izquierdo, en el primer hueco libre, y las demás suben solas a ocupar los huecos. Cambia el ancho con ⤢ y oculta con ✕. Con «Nueva sección» creas un espacio vacío del ancho y alto que quieras para colocar tarjetas, y con «Añadir» pones indicadores, marcadores de aguja y gráficas de cualquier entidad. Se guarda en este dispositivo (la tablet y el PC pueden tener su propio diseño).</span><span style="flex:1"></span><button data-lay="sec-new">${icon("mdi:view-grid-plus-outline")}Nueva sección</button><button data-lay="add">${icon("mdi:plus-circle-outline")}Añadir</button><button data-lay="reset">${icon("mdi:restore")}Restablecer pestaña</button><button data-lay="toggle">${icon("mdi:check")}Listo</button>`, cls: "layinfo", attrs: "", c: C.amber }] });
+      sections.unshift({ id: "_lay", cls: "wall", cards: [{ k: "_layinfo", html: `${icon("mdi:gesture-tap-hold")}<span>Modo diseño: arrastra tarjetas, títulos y gráficas a otro sitio (con el ratón desde cualquier punto; con el dedo, desde el asa ✥) y suéltalas en cualquier parte: van a la sección más cercana. Las secciones enteras se mueven con su asa ✥ (arriba a la derecha de cada una): caen en la columna donde sueltas su borde izquierdo, en el primer hueco libre, y las demás suben solas a ocupar los huecos. Cambia el ancho con ⤢ y oculta con ✕. Con el botón ▦ Libre / ⇅ Vertical / ⇆ Horizontal de cada sección eliges si sus tarjetas van según su ancho, una debajo de otra o todas en fila. Con «Nueva sección» creas un espacio vacío del ancho y alto que quieras para colocar tarjetas, y con «Añadir» pones indicadores, marcadores de aguja y gráficas de cualquier entidad. Se guarda en este dispositivo (la tablet y el PC pueden tener su propio diseño).</span><span style="flex:1"></span><button data-lay="sec-new">${icon("mdi:view-grid-plus-outline")}Nueva sección</button><button data-lay="add">${icon("mdi:plus-circle-outline")}Añadir</button><button data-lay="reset">${icon("mdi:restore")}Restablecer pestaña</button><button data-lay="toggle">${icon("mdi:check")}Listo</button>`, cls: "layinfo", attrs: "", c: C.amber }] });
     sections.push({ cls: "wall", cards: [{ k: "foot", html: "", cls: "foot", attrs: "", c: C.muted, foot: true }] });
-    const layout = (this._edit ? "E" : "") + this._tab + "|" + sections.map((s) => (s.cls || "") + (s.style || "") + ":" + s.cards.map((c) => c.k + "/" + c.cls).join(",")).join(";");
+    const layout = (this._edit ? "E" : "") + this._tab + "|" + sections.map((s) => (s.cls || "") + (s.ori || "") + (s.style || "") + ":" + s.cards.map((c) => c.k + "/" + c.cls).join(",")).join(";");
     if (layout !== this._layoutKey) {
       this._layoutKey = layout;
       this._cards.clear();
       this._grid.innerHTML = sections
-        .map((s) => `<div class="sec ${s.cls || ""}"${s.id && s.id !== "_lay" ? ` data-sec="${esc(s.id)}"` : ""}${s.style ? ` style="${s.style}"` : ""}>${s.tools || ""}${s.cards.map((c) => `<div class="${c.cls}" style="--c:${c.c}" data-k="${esc(c.k)}"${c.drag ? ' draggable="true"' : ""}${c.attrs}></div>`).join("")}</div>`)
+        .map((s) => `<div class="sec ${s.cls || ""}${s.ori ? " " + s.ori : ""}"${s.id && s.id !== "_lay" ? ` data-sec="${esc(s.id)}"` : ""}${s.style ? ` style="${s.style}"` : ""}>${s.tools || ""}${s.cards.map((c) => `<div class="${c.cls}" style="--c:${c.c}" data-k="${esc(c.k)}"${c.drag ? ' draggable="true"' : ""}${c.attrs}></div>`).join("")}</div>`)
         .join("");
       this._grid.querySelectorAll("[data-k]").forEach((el) => this._cards.set(el.dataset.k, { el, html: null }));
       if (this._ro) {
@@ -857,9 +861,9 @@ class CentroControlPanel extends HTMLElement {
         }
       }
     this._mountHosts();
-    this._pack();
+    this._fill();
     clearTimeout(this._packLate);
-    this._packLate = setTimeout(() => this._pack(), 700); // icons and fonts that finish loading after the first paint
+    this._packLate = setTimeout(() => this._fill(), 700); // icons and fonts that finish loading after the first paint
   }
 
   /** The grid has rows of 8 px and every section spans as many as its content needs, so a short section no longer leaves a gap under it
@@ -869,8 +873,48 @@ class CentroControlPanel extends HTMLElement {
     const t = getComputedStyle(this._grid).gridTemplateColumns.split(" ").filter(Boolean);
     return { n: Math.max(1, t.length), w: parseFloat(t[0]) || 320 };
   }
+  /** Use the whole window: a section with free tracks to its right (over its whole height) is widened up to the edge, so no column is left empty.
+   *  Recomputed from scratch on every layout, after late icons and when the number of columns changes (rotating the tablet, resizing the window). */
+  _fill() {
+    const g = this._grid;
+    if (!g) return;
+    for (const el of g.children)
+      if (el._fill) {
+        el.style.removeProperty("--sp");
+        el._fill = 0;
+      }
+    this._pack();
+    const { n, w } = this._cols();
+    this._fn = n;
+    if (n < 2) return;
+    const gap = parseFloat(getComputedStyle(g).columnGap) || 0, x0 = g.getBoundingClientRect().left;
+    const boxes = [...g.children]
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return { el, c: Math.round((r.left - x0) / (w + gap)), sp: Math.max(1, Math.round((r.width + gap) / (w + gap))), top: r.top, bot: r.bottom };
+      })
+      .filter((b) => b.bot > b.top);
+    const busy = (b, c) => boxes.some((o) => o !== b && o.c <= c && c < o.c + o.sp && o.top < b.bot - 1 && o.bot > b.top + 1);
+    for (const b of boxes) {
+      if (!b.el.classList.contains("sec") || b.el.classList.contains("wall") || b.el.classList.contains("charts")) continue;
+      let sp = b.sp;
+      while (b.c + sp < n && !busy(b, b.c + sp)) sp++;
+      if (sp > b.sp) {
+        b.el.style.setProperty("--sp", String(sp));
+        b.el._fill = 1;
+        b.sp = sp;
+      }
+    }
+    this._pack();
+  }
   _pack() {
     if (!this._grid) return;
+    for (const el of this._grid.children) {
+      // Diseño: the section buttons wrap onto more lines in a narrow section, so the cards start under them
+      const t = this._edit && el.querySelector(":scope>.lay:not(.sl)");
+      const pt = t ? Math.max(34, t.offsetHeight + 8) + "px" : "";
+      if (el.style.paddingTop !== pt) el.style.paddingTop = pt;
+    }
     const pins = this._layTab().col, { n } = this._cols();
     for (const el of this._grid.children) {
       const pin = el.dataset.sec ? Number(pins[el.dataset.sec]) : 0;
@@ -910,6 +954,7 @@ class CentroControlPanel extends HTMLElement {
     if (!L.move) L.move = {};
     if (!L.col) L.col = {};
     if (!L.h) L.h = {};
+    if (!L.o) L.o = {}; // card arrangement per section: "v" one under another, "h" all in a row, absent = free
     if (!Array.isArray(L.secs)) L.secs = [];
     if (!L.hide) L.hide = {};
     if (!Array.isArray(L.custom)) L.custom = [];
@@ -969,6 +1014,7 @@ class CentroControlPanel extends HTMLElement {
     this._cardIds = {};
     sections.forEach((s, si) => {
       if (L.w[s.id] !== undefined) s.cls = WIDTHS[L.w[s.id]] ?? s.cls;
+      s.ori = L.o[s.id] === "v" ? "ov" : L.o[s.id] === "h" ? "oh" : "";
       if (s.user && L.h[s.id]) s.style = `min-height:${Number(L.h[s.id])}px`;
       const order = L.cards[s.id] || [];
       const cr = (c, i) => (order.includes(c.k) ? order.indexOf(c.k) : i - 0.5);
@@ -988,7 +1034,7 @@ class CentroControlPanel extends HTMLElement {
       }
       if (this._edit) {
         const wl = { "": "1 col", w2: "2 col", w3: "3 col", wall: "completa", charts: "gráficas" }[s.cls || ""] || "";
-        s.tools = `<div class="lay sl">S${si + 1} · ${wl}${s.user ? " · propia" : ""}</div><div class="lay"><button class="grab" data-grabsec="${esc(s.id)}" title="Arrastrar la sección (con el dedo o el ratón)">✥</button><button data-lay="sec-prev" data-id="${esc(s.id)}" title="Mover antes">◀</button><button data-lay="sec-next" data-id="${esc(s.id)}" title="Mover después">▶</button><button data-lay="sec-w" data-id="${esc(s.id)}" title="Ancho de la sección">⤢ Ancho</button>${s.user ? `<button data-lay="sec-h" data-id="${esc(s.id)}" title="Alto de la sección">↕ Alto${L.h[s.id] ? " " + (HEIGHTS.indexOf(Number(L.h[s.id])) > 0 ? ["", "S", "M", "L", "XL"][HEIGHTS.indexOf(Number(L.h[s.id]))] : "") : ""}</button><button data-lay="sec-del" data-id="${esc(s.id)}" title="Borrar esta sección (sus tarjetas vuelven a su sitio)">🗑</button>` : ""}</div>`;
+        s.tools = `<div class="lay sl">S${si + 1} · ${wl}${s.ori ? (s.ori === "ov" ? " · vertical" : " · horizontal") : ""}${s.user ? " · propia" : ""}</div><div class="lay"><button class="grab" data-grabsec="${esc(s.id)}" title="Arrastrar la sección (con el dedo o el ratón)">✥</button><button data-lay="sec-prev" data-id="${esc(s.id)}" title="Mover antes">◀</button><button data-lay="sec-next" data-id="${esc(s.id)}" title="Mover después">▶</button><button data-lay="sec-w" data-id="${esc(s.id)}" title="Ancho de la sección">⤢ Ancho</button><button data-lay="sec-o" data-id="${esc(s.id)}" title="Colocación de las tarjetas: libre (según su ancho), vertical (una debajo de otra) u horizontal (todas en fila)">${s.ori === "ov" ? "⇅ Vertical" : s.ori === "oh" ? "⇆ Horizontal" : "▦ Libre"}</button>${s.user ? `<button data-lay="sec-h" data-id="${esc(s.id)}" title="Alto de la sección">↕ Alto${L.h[s.id] ? " " + (HEIGHTS.indexOf(Number(L.h[s.id])) > 0 ? ["", "S", "M", "L", "XL"][HEIGHTS.indexOf(Number(L.h[s.id]))] : "") : ""}</button><button data-lay="sec-del" data-id="${esc(s.id)}" title="Borrar esta sección (sus tarjetas vuelven a su sitio)">🗑</button>` : ""}</div>`;
       }
     });
     return sections;
@@ -1271,7 +1317,7 @@ class CentroControlPanel extends HTMLElement {
     } else if (d.lay === "sec-del") {
       const id = String(d.id).replace(/^n_/, "");
       L.secs = L.secs.filter((u) => u.id !== id);
-      for (const m of [L.w, L.h, L.col, L.cards]) delete m[d.id];
+      for (const m of [L.w, L.h, L.col, L.cards, L.o]) delete m[d.id];
       L.order = L.order.filter((x) => x !== d.id);
       for (const [k, to] of Object.entries(L.move)) if (to === d.id) delete L.move[k];
     } else if (d.lay === "sec-prev" || d.lay === "sec-next") {
@@ -1280,6 +1326,11 @@ class CentroControlPanel extends HTMLElement {
     } else if (d.lay === "card-prev" || d.lay === "card-next") {
       const list = move([...(this._cardIds[d.sec] || [])], d.id, d.lay === "card-prev" ? -1 : 1);
       if (list) L.cards[d.sec] = list;
+    } else if (d.lay === "sec-o") {
+      const seq = ["", "v", "h"];
+      const next = seq[(seq.indexOf(L.o[d.id] || "") + 1) % seq.length];
+      if (next) L.o[d.id] = next;
+      else delete L.o[d.id];
     } else if (d.lay === "sec-w") {
       const seq = ["1", "2", "3", "all"];
       const el = this._grid.querySelector(`[data-k="${window.CSS.escape(d.id)}"]`)?.parentElement;

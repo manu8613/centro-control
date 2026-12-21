@@ -187,3 +187,10 @@ def test_soc_difference_and_link():
     get, states = make({**base, "sensor.j1_soc": 80, "sensor.j2_soc": 60, "binary_sensor.j1_rs485": "on"})
     found = {p.id: p for p in evaluate(m, get, states, Live(), NOW)}
     assert found["bat_soc_diferencia"].level == "critico"
+
+
+def test_soc_difference_can_be_disabled():
+    m = bank_model(diferencia_soc_aviso=5, diferencia_soc_critico=15, revisar_diferencia_soc=False)
+    base = {"sensor.grid": 0, "sensor.deye_soc": 60, "sensor.deye_w": 0, "sensor.j1_w": 0, "sensor.j2_w": 0}
+    get, states = make({**base, "sensor.j1_soc": 80, "sensor.j2_soc": 40, "binary_sensor.j1_rs485": "on"})
+    assert "bat_soc_diferencia" not in ids(evaluate(m, get, states, Live(), NOW))

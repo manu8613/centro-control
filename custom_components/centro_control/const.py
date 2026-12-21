@@ -15,7 +15,7 @@ NAME: Final = "Centro de Control"
 AUTHOR: Final = "manu8613"
 AUTHOR_URL: Final = "https://github.com/manu8613"
 REPO_URL: Final = "https://github.com/manu8613/centro-control"
-VERSION: Final = "2.27.0"
+VERSION: Final = "2.28.0"
 
 DEFAULT_TITLE: Final = "Centro de Control"
 DASHBOARD_URL: Final = "centro-control"
@@ -178,6 +178,7 @@ CONF_BATTERY_TEMP_MAX: Final = "bateria_temp_max"
 CONF_SOC_MIN: Final = "soc_min"
 CONF_SOC_DIFF_WARN: Final = "diferencia_soc_aviso"
 CONF_SOC_DIFF_CRIT: Final = "diferencia_soc_critico"
+CONF_CHECK_SOC_DIFF: Final = "revisar_diferencia_soc"
 CONF_INV_TEMP_WARN: Final = "inversor_temp_aviso"
 CONF_INV_TEMP_CRIT: Final = "inversor_temp_critico"
 CONF_VOLTAGE_MIN: Final = "tension_min"
@@ -283,6 +284,7 @@ DEFAULTS: Final[dict[str, object]] = {
     CONF_SOC_MIN: 10.0,
     CONF_SOC_DIFF_WARN: 5.0,
     CONF_SOC_DIFF_CRIT: 15.0,
+    CONF_CHECK_SOC_DIFF: True,
     CONF_INV_TEMP_WARN: 60.0,
     CONF_INV_TEMP_CRIT: 70.0,
     CONF_VOLTAGE_MIN: 207.0,

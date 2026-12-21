@@ -281,6 +281,7 @@
           "celda_max": "Tensión máxima de celda (V)",
           "bateria_temp_max": "Temperatura máxima de batería",
           "soc_min": "SOC mínimo",
+          "revisar_diferencia_soc": "Avisar si las baterías tienen SOC muy distinto",
           "diferencia_soc_aviso": "Diferencia de SOC entre baterías: aviso (%)",
           "diferencia_soc_critico": "Diferencia de SOC entre baterías: crítico (%)",
           "inversor_temp_aviso": "Inversor: aviso a partir de",
@@ -297,6 +298,7 @@
         "data_description": {
           "tolerancia_strings": "Aviso si un string rinde este % menos que los de su grupo.",
           "soc_min": "Por debajo, aviso. También es la reserva para la autonomía.",
+          "revisar_diferencia_soc": "Aviso «Baterías desequilibradas entre sí». Apagado, el sensor y el marcador de diferencia siguen funcionando.",
           "diferencia_soc_aviso": "Entre las baterías de detalle (o todas, si no hay dos de detalle).",
           "revisar_seguridad": "Sensores binarios de fuga, humo, gas y monóxido."
         }

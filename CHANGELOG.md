@@ -13,6 +13,9 @@ las versiones [SemVer](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
 ### Añadido
 - **Aviso de baterías desequilibradas entre sí, opcional**: casilla nueva «Avisar si las baterías tienen SOC muy distinto» en *Configurar → Detección de problemas* (activada por defecto). Desactivada, el aviso «Baterías desequilibradas entre sí» deja de salir; el sensor «Diferencia de SOC entre baterías» y su marcador siguen igual. El aviso de celdas desequilibradas dentro de cada batería no cambia.
 
+### Corregido
+- Pruebas: se fija `habluetooth<10` (la 10 quitó `recover_adapter` y rompía el arranque de todas las pruebas en CI).
+
 ## [2.27.0] - 2026-12-15
 
 ### Añadido

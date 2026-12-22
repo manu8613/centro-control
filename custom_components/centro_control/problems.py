@@ -35,6 +35,7 @@ from .const import (
     CONF_INV_TEMP2,
     CONF_INV_TEMP_CRIT,
     CONF_INV_TEMP_WARN,
+    CONF_CHECK_SOC_DIFF,
     CONF_SOC_DIFF_CRIT,
     CONF_SOC_DIFF_WARN,
     CONF_SOC_MIN,
@@ -504,6 +505,8 @@ def soc_difference(model: Model, get: Callable[[str], StateLike | None]) -> tupl
 
 
 def _soc_difference(model: Model, get: Callable[[str], StateLike | None]) -> list[Problem]:
+    if not bool(model.get(CONF_CHECK_SOC_DIFF, True)):
+        return []
     found = soc_difference(model, get)
     if found is None:
         return []
